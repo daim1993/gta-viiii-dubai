@@ -1,0 +1,91 @@
+GTAD VII
+Unofficial fan prototype. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive.
+All code, the city and the characters here are original; no assets from their games are used.
+
+Double-click index.html to play (Chrome or Edge, hardware acceleration on).
+Everything runs from this folder. No install and no internet needed.
+
+MOUNT / FOLD ROOF GUN   V
+DRIVE / WALK   W A S D or arrows      GET IN / OUT   E
+AIM / SHOOT    mouse, left click       MINE           X or right click
+HANDBRAKE      Space (roll on foot)    NITRO / SPRINT Shift
+NEXT GUN       Q (or 1 to 5)          RELOAD         R
+HORN           G
+MAP M (mouse wheel or + - zooms, click sets a route)   CAMERA C   TIME OF DAY T   RAIN Y   ZOOM mouse wheel
+PHONE          Tab (jobs, car service, record, settings)
+DEPTH OF FIELD L (off, soft, strong), also in Pause and Phone > Settings
+PAUSE P   GRAPHICS O   SOUND N
+Gamepads and touch screens work too.
+
+STORY          follow the white dot on the map, or Phone > Story. Progress is saved.
+               Tap or press Enter to skip a line of dialogue.
+PLANE          parked at the airstrip, north-east on the map. E to get in.
+               W throttle, S slow, A D turn, Space climb, Shift dive, click drops a bomb.
+               E in the air opens your parachute. C switches the view.
+               Phone: Power, Slow, stick to steer and climb, Drop, Out.
+CITY           Downtown Dubai, or the endless city: button on the start screen.
+
+HOME           yellow dot by the canal, or Phone > Home. Step on the green ring at the door to
+               heal and save, press E there to sleep. Park any car in the garage and it is
+               yours: up to six, repaired, and still there next time you play.
+               Money, guns and garage are saved. Phone > Home brings a car to you or sells it.
+SWIM           just walk or drive into the water. Shift swims faster. Climb out anywhere.
+BOATS          light blue dots are docks. E gets in and out, W throttle, A D steer, Shift boost.
+               Jet skis, speedboats, yachts, dhows and abras. Moored boats elsewhere work too.
+POLICE         one to four stars are easy to shake off. Five stars is everything they have:
+               armoured trucks, road blocks, the helicopter, and patrol boats on the water.
+
+THEFT JOBS (purple and gold on the map, or Phone > Jobs)
+  Car theft    walk to the marked car, press E, then press E, Space or Fire when the
+               needle is in the green arc, three times. Two slips set off the alarm.
+               Drive it to the chop shop. The less damage, the more it pays.
+  Gold heist   leave your car, walk up to each glass case to smash and empty it.
+               Get away, lose the police, then take the gold to the safehouse.
+STUNTS         drift, pass close, jump and smash things. Chain them for more money.
+               A hard crash loses the chain.
+
+THE MAP
+About 15.6 by 12.9 km of Dubai: the Jumeirah coast to Al Khail Road, Al Quoz up to Bur Dubai,
+across the Creek to Deira, Garhoud and Festival City, and out to DXB airport with both
+runways, the terminals and planes coming and going. Traced by hand from known places, so
+streets and most buildings are approximate. The small airstrip is invented. A plane also waits
+on the north side of DXB. The city loads around you as you move.
+To use the real OpenStreetMap map instead (for example downtown_raw.json from Overpass):
+  pip install shapely
+  cd tools
+  python mkmap.py path\to\downtown_raw.json
+Then add this credit wherever you publish: Map data (c) OpenStreetMap contributors.
+
+Where to change things
+  src/game.js     jobs, lives, police levels (HEAT; COP in sim.js sets how hard each star is), light and colour (LOOKS), camera height
+  src/sim.js      car physics, crashes, weapons, police and traffic driving
+  src/people.js   how people move, their size (PSC)
+  src/map.js      the Dubai map (made by tools/mkmap.py)
+  src/dubai.js    builds the Dubai city: roads, bridges, towers, traffic lanes
+  src/story.js    chapters, dialogue, characters
+  src/tiles.js    loads the city in tiles, special buildings, metro, maps, view from the air
+  src/airport.js  runways, stands, terminals, aircraft
+  src/sea.js      swimming, boats (BKIND: speed, turning), docks (HARBOUR)
+  src/home.js     home, garage, saving
+  src/street.js   paving, ground marks and all street props. DEN sets how much there is
+  src/plane.js    flying
+  src/wits.js     what people say and how they react
+  src/bodies.js   body models and motion data
+  src/models.js   car types, speed, grip and strength (CARS), plants, street furniture
+  src/world.js    the endless city: SEED makes a different city, SHAPES are the building types, KINDS the districts
+  src/textures.js surfaces and materials
+  vendor/three.min.js   three.js 0.188 (MIT licence)
+
+ANDROID
+Copy GTAD-VII.apk to the phone, open it, and allow installs from that app when asked.
+Needs Android 7 or newer. Plays offline, in landscape.
+  Left thumb   point where you want to go
+  Fire         hold to shoot the nearest enemy, drag to aim yourself
+If it is slow or you want sharper graphics: Pause, then Graphics.
+android/ holds the app source and build script. Keep android/lowsun.keystore:
+updates only install over the old app when signed with the same key.
+
+CREDITS
+Bodies, clothes and hair: MakeHuman (CC0), built with ara3d (MIT).
+The motion data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.

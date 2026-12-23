@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: gtad-vii
+    runtime: static
+    buildCommand: mkdir -p public && cp -r index.html src vendor fonts GTAD-VII.apk public/
+    staticPublishPath: ./public
+    autoDeployTrigger: commit
+    headers:
+      - path: /src/*
+        name: Cache-Control
+        value: no-cache

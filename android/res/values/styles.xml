@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources><style name="App" parent="@android:style/Theme.Material.NoActionBar"><item name="android:windowFullscreen">true</item><item name="android:windowBackground">@color/dusk</item><item name="android:statusBarColor">@color/dusk</item><item name="android:navigationBarColor">@color/dusk</item></style><color name="dusk">#1c1130</color></resources>

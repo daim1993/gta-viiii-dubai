@@ -1,0 +1,5 @@
+# signing key: keep it private and backed up
+*.keystore
+public/
+android/out/
+android/*.apk
