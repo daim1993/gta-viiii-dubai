@@ -12,6 +12,7 @@ HANDBRAKE      Space (roll on foot)    NITRO / SPRINT Shift
 NEXT GUN       Q (or 1 to 5)          RELOAD         R
 HORN           G
 MAP M (mouse wheel or + - zooms, click sets a route)   CAMERA C   TIME OF DAY T   RAIN Y   ZOOM mouse wheel
+WAYPOINT       open the map, click or tap a place. Tap it again, or Clear waypoint, to remove it. Drag to look around
 PHONE          Tab (jobs, car service, record, settings)
 DEPTH OF FIELD L (off, soft, strong), also in Pause and Phone > Settings
 PAUSE P   GRAPHICS O   SOUND N
@@ -86,6 +87,8 @@ android/ holds the app source and build script. Keep android/lowsun.keystore:
 updates only install over the old app when signed with the same key.
 
 CREDITS
+Streets, buildings, canal and parks of Downtown Dubai and Business Bay: map data (c) OpenStreetMap contributors,
+available under the Open Database License (openstreetmap.org/copyright). The rest of the city is traced by hand.
 Bodies, clothes and hair: MakeHuman (CC0), built with ara3d (MIT).
 The motion data used in this project was obtained from mocap.cs.cmu.edu.
 The database was created with funding from NSF EIA-0196217.

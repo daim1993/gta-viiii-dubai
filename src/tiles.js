@@ -69,7 +69,7 @@ function*buildTile(c){const on=()=>{BC=CUR=c},T=TT[tkey(c.i,c.j)]||{},ox=c.i*TS,
     flatPoly(gb(0,0,'soil'),p,-2.6,C(0x3a5a58),9)}
   yield;on();
   const E=ET.get(c.k)||[];for(const[i,a,b]of E){on();WA=a;WB=b;droad(DE[i]);WA=0;WB=1e9;yield}
-  for(const n of NT.get(c.k)||[]){on();for(const e of n.e){const o=e.a===n.i;if(e.one&&o)continue;const s=o?e.ta+1:e.L-e.tb-1,d=o?-1:1,q=onEdge(e,s,d*(e.hw+.7));if(cover(q[0],q[1],0)>90)continue;CUR=BC;const rot=q[3]-d*PI/2;prop('signal',q[0],q[1],rot);CUR.dsig.push({s:n.sig,ax:n.sig.ax[e.i],x:q[0]+Math.cos(rot)*4.7,z:q[1]+Math.sin(rot)*4.7})}}
+  for(const n of NT.get(c.k)||[]){on();for(const e of n.e){const o=e.a===n.i;if(e.int||e.one&&o)continue;const s=o?e.ta+1:e.L-e.tb-1,d=o?-1:1,q=onEdge(e,s,d*(e.hw+.7));if(cover(q[0],q[1],0)>90)continue;CUR=BC;const rot=q[3]-d*PI/2;prop('signal',q[0],q[1],rot);CUR.dsig.push({s:n.sig,ax:n.sig.ax[e.i],x:q[0]+Math.cos(rot)*4.7,z:q[1]+Math.sin(rot)*4.7})}}
   for(const[i,a,b]of E){on();WA=a;WB=b;dside(DE[i]);WA=0;WB=1e9}yield;
   for(const i of BT.get(c.k)||[]){on();dbuild(DXB.B[i],i);yield}
   on();const m=MT.get(c.k);if(m){metroTile(m);yield;on()}for(const b of BIG)if(b.k===c.k){b.fn();yield;on()}

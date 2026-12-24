@@ -2,8 +2,9 @@
 """Builds src/map.js, the Downtown Dubai map used by the game.
   python3 mkmap.py                      hand-traced map (positions approximate)
   python3 mkmap.py downtown_raw.json    real map from an OpenStreetMap / Overpass export (out geom or nodes+ways)
+  python3 mkmap.py --core downtown_raw.json   real Downtown and Business Bay, hand-traced city around it
 Metres, x = east, z = south, Burj Khalifa at 0,0. Needs: pip install shapely"""
-import sys,json,math,random,heapq
+import sys,json,math,random,heapq,re
 from shapely.geometry import LineString,Polygon,Point,box,MultiPolygon
 from shapely.ops import unary_union,substring
 from shapely import affinity
@@ -52,17 +53,20 @@ def grid(poly,ang,du,dv,cls='small',jit=.18,names=('',),skip=.12):
             g=LineString([(x-ux*4000,z-uz*4000),(x+ux*4000,z+uz*4000)]).intersection(P)
             for q in getattr(g,'geoms',[g]):
                 if q.geom_type=='LineString' and q.length>90: way(list(q.coords),cls,1,name=R.choice(names),smooth=False)
+CORE=sys.argv[sys.argv.index('--core')+1] if '--core' in sys.argv else None
 SZC=[(5126,560),(4364,521),(2959,150),(1150,60),(600,0),(0,0),(-500,-10),(-1000,-60),(-1500,-190),(-2000,-400),(-3732,-632),(-5532,-901)]
+if CORE: SZC=[(5126,560),(4364,521),(2959,150),(1900,10),(1100,-72),(600,-103),(0,-134),(-700,-186),(-1100,-250),(-1500,-322),(-2000,-420),(-3732,-632),(-5532,-901)]
 I0=(-253,-721);AX=(.48,-.877);BX=(.877,.48)
 SP=lambda s,t:(I0[0]+s*AX[0]+t*BX[0],I0[1]+s*AX[1]+t*BX[1])
 SC_=[SP(*q) for q in SZC]
 SZL=LineString(curve(SC_,3))
 AKP=[(10350,-4130),(9500,-3560),(8500,-3070),(7413,-2640),(6500,-2270),(5400,-1800),(4400,-1350),(3400,-900),(2700,-300),(2050,300),(1545,960),(1050,1400),(500,1700),(0,2120),(-500,2700),(-1000,3400),(-1300,3900)]
+if CORE: AKP=AKP[:7]+[(3480,-820),(2850,-150),(2380,480),(1950,1150),(1420,1780),(800,2320),(120,2780),(-500,3200),(-1020,3620),(-1300,3900)]
 AKL=LineString(curve(AKP,3))
 COAST=[(6900,-9560),(5200,-9260),(3900,-9020),(2900,-8680),(2230,-8230),(1800,-7980),(1350,-7450),(850,-6900),(320,-6250),(-100,-5700),(-650,-5000),(-1150,-4350),(-1900,-3350),(-2700,-2150),(-3500,-950),(-4150,50),(-4900,1200)]
 def side(L,p0,p1,off,n=None):
     """a line beside L between the points nearest p0 and p1, off metres to its right"""
-    a,b=L.project(Point(p0)),L.project(Point(p1));g=substring(L,min(a,b),max(a,b));o=g.offset_curve(-off if a<b else off)
+    a,b=L.project(Point(p0)),L.project(Point(p1));g=substring(L,min(a,b),max(a,b));o=g.offset_curve(off if a<b else -off)
     c=[q[:2] for q in o.coords];return c if Point(c[0]).distance(Point(p0))<Point(c[-1]).distance(Point(p0)) else c[::-1]
 def interchange(L,off,c,cross,cls,ln,name,extra=[],R0=290,ramps=(1,1,1,1)):
     """a road carried over a dual carriageway, with the four right turns"""
@@ -78,22 +82,27 @@ def interchange(L,off,c,cross,cls,ln,name,extra=[],R0=290,ramps=(1,1,1,1)):
         oth=X if k<2 else L;e=oth.interpolate(oth.project(Point(m.x+g[0]*R0,m.y+g[1]*R0)))
         oa=off if k<2 else 0;ob=0 if k<2 else off
         A=(a.x+rt[0]*oa,a.y+rt[1]*oa);gr=(-g[1],g[0]);E=(e.x+gr[0]*ob,e.y+gr[1]*ob)
-        way([A,(m.x-h[0]*R0*.5+rt[0]*(oa+34),m.y-h[1]*R0*.5+rt[1]*(oa+34)),(m.x-h[0]*95+g[0]*100,m.y-h[1]*95+g[1]*100),(m.x+g[0]*R0*.55-h[0]*(ob+34),m.y+g[1]*R0*.55-h[1]*(ob+34)),E],'ramp',1,True)
+        K=.56*max(120,abs((E[0]-A[0])*h[0]+(E[1]-A[1])*h[1]));K2=.56*max(120,abs((E[0]-A[0])*g[0]+(E[1]-A[1])*g[1]));Z=[A,(A[0]+h[0]*K,A[1]+h[1]*K),(E[0]-g[0]*K2,E[1]-g[1]*K2),E]
+        way([tuple((1-t)**3*Z[0][q]+3*(1-t)**2*t*Z[1][q]+3*(1-t)*t*t*Z[2][q]+t**3*Z[3][q] for q in(0,1)) for t in(k_/26 for k_ in range(27))],'ramp',1,True,smooth=False)
 def uturn(p,q,d,k=70):
     m=((p[0]+q[0])/2+d[0]*k,(p[1]+q[1])/2+d[1]*k);way([p,(p[0]+d[0]*k*.7,p[1]+d[1]*k*.7),m,(q[0]+d[0]*k*.7,q[1]+d[1]*k*.7),q],'ramp',2,True)
 def hand():
     global runway,AIR
     SZR='Sheikh Zayed Road';N0,S0=SC_[0],SC_[-1];canalX=(-1489,767)
     ne=side(SZL,S0,N0,15);sw=side(SZL,N0,S0,15)
-    split(ne,'hwy',5,True,SZR,[(canalX,75)],sm=0);split(sw,'hwy',5,True,SZR,[(canalX,75)],sm=0)
+    split(ne,'hwy',5,True,SZR,[] if CORE else [(canalX,75)],sm=0);split(sw,'hwy',5,True,SZR,[] if CORE else [(canalX,75)],sm=0)
     uturn(ne[-1],sw[0],(.5,-.86));uturn(sw[-1],ne[0],(-.57,.82))
     AK='Al Khail Road';e=side(AKL,AKP[-1],AKP[0],13);w=side(AKL,AKP[0],AKP[-1],13);BBX=[((7405,-2640),330)];split(e,'hwy',4,True,AK,BBX,sm=0);split(w,'hwy',4,True,AK,BBX,sm=0);uturn(e[-1],w[0],(.83,-.56));uturn(w[-1],e[0],(-.5,.86))
     # the big crossings
-    interchange(SZL,15,I0,[(-1000,-1180),(-640,-930),I0,(130,-560),(493,-422),(830,-190),(1097,76),(1300,420),(1480,790),(1590,1060),(1720,1400),(1950,1900),(2250,2600),(2500,3350)],'main',3,'Financial Centre Road',[((1545,960),52)])
+    if not CORE: interchange(SZL,15,I0,[(-1000,-1180),(-640,-930),I0,(130,-560),(493,-422),(830,-190),(1097,76),(1300,420),(1480,790),(1590,1060),(1720,1400),(1950,1900),(2250,2600),(2500,3350)],'main',3,'Financial Centre Road',[((1545,960),52)])
     interchange(SZL,15,(1299,-3245),[(400,-3650),(850,-3480),(1299,-3245),(1750,-2950),(2150,-2700),(2700,-2520),(3290,-2430)],'main',3,'Zabeel Street')
     interchange(SZL,15,(-2600,2250),[(-3830,380),(-3450,980),(-3060,1560),(-2600,2250),(-2050,2420),(-1300,2440),(-500,2700),(500,3060),(1500,3280),(2500,3350),(3300,3100),(3300,1900)],'main',3,'Al Meydan Road',[((-500,2700),52)])
     interchange(AKL,13,(3400,-900),[(3350,-4980),(3300,-4200),(3250,-3000),(3330,-1800),(3400,-900),(3420,-100),(3380,900),(3300,1900)],'main',3,'Oud Metha Road',R0=250)
-    interchange(AKL,13,(500,1700),[(250,1290),(360,1480),(500,1700),(700,2050),(900,2500),(1000,3130)],'street',2,'Ras Al Khor Street',R0=230)
+    if CORE:
+        interchange(AKL,13,(2200,770),[(1650,322),(1900,500),(2200,770),(2340,1250),(2210,1900),(2300,2600),(2500,3350)],'main',3,'Financial Centre Road',R0=230)
+        interchange(AKL,13,(130,2775),[(-300,2095),(-190,2400),(130,2775),(380,3000),(500,3060)],'main',2,'Business Bay Crossing',R0=230)
+        way([(-640,-930),(-560,-960),(-440,-890)],'main',3,name='Financial Centre Road')
+    else: interchange(AKL,13,(500,1700),[(250,1290),(360,1480),(500,1700),(700,2050),(900,2500),(1000,3130)],'street',2,'Ras Al Khor Street',R0=230)
     f=lambda s,t:SP(s,t+next(t0+(t1-t0)*(s-a0)/(a1-a0) for (a0,t0),(a1,t1) in zip(SZC,SZC[1:]) if a1<=s<=a0))
     B='Sheikh Mohammed bin Rashid Boulevard'
     way([(130,-560),(-60,-480),(-230,-330),(-400,-130),(-520,120),(-530,400),(-400,640),(-170,800),(120,830),(380,740),(560,560),(620,330),(670,150),(780,0),(830,-190)],'blvd',2,name=B)
@@ -128,8 +137,8 @@ def hand():
     way([f(800,-52),(-340,-1420),(-620,-1450)],'small');way([f(-480,-52),(-900,-450),(-1150,-600)],'small');way([f(-900,-52),(-1060,-180),(-1330,-330)],'small');way([f(-1400,-52),(-1250,80)],'small');way([f(1500,-52),(-120,-1800)],'small');way([f(2050,-52),(80,-2250)],'small')
     way([(-480,-1180),(-620,-1300),(-800,-1330)],'small');way([(-760,-700),(-1100,-900)],'small');way(BD,'small',name='Al Badaa Street')
     AW=[(400,-3650),(-250,-3350),(-700,-2900),(-1250,-2100),(-1900,-1100),(-2400,-250),(-2950,650),(-3450,980),(-3750,1700),(-4150,2300)];AW=[(400,-3650),(-250,-3350),(-700,-2900),(-1250,-2100),(-1900,-1100),(-2400,-250),(-2900,560),(-3260,1260),(-3750,2050),(-4200,2800)]
-    split(AW,'street',2,False,'Al Wasl Road',[((-2630,130),70)],med=1.2)
-    JR=[(700,-4900),(100,-4600),(-500,-4350),(-830,-3990),(-1600,-3000),(-2400,-1800),(-3150,-650),(-3830,380),(-4250,1050)];split(JR,'street',2,False,'Jumeirah Road',[((-3480,-150),70)],med=1.2)
+    split(AW,'street',2,False,'Al Wasl Road',[] if CORE else [((-2630,130),70)],med=1.2)
+    JR=[(700,-4900),(100,-4600),(-500,-4350),(-830,-3990),(-1600,-3000),(-2400,-1800),(-3150,-650),(-3830,380),(-4250,1050)];split(JR,'street',2,False,'Jumeirah Road',[] if CORE else [((-3480,-150),70)],med=1.2)
     way([(-800,-1330),(-1100,-1700),(-1390,-1900)],'street',1,name='Al Safa Link');way([(-1390,-1900),(-1700,-2250),(-2120,-2230)],'street',1);way([(-1150,-600),(-1700,-900),(-1990,-960)],'street',1,name='City Walk Street');way([(-1990,-960),(-2500,-1300),(-2790,-1230)],'street',1);way([(-1500,-50),(-2000,-250),(-2380,-280)],'street',1);way([(-2380,-280),(-2800,-420),(-3130,-680)],'street',1);way([(-620,-1450),(-500,-2100),(-700,-2900),(-1000,-3500),(-1230,-3480)],'street',1,name='Al Hudaiba Street');way([(-250,-3350),(-400,-3900),(-500,-4350)],'street',1,name='Al Mina Street');way([(-1500,330),(-1900,250),(-2560,20)],'small')
     grid([(-800,-1330),(-1100,-1700),(-1390,-1900),(-1900,-1100),(-1990,-960),(-1150,-600),(-1000,-1180)],-1.02,190,150,names=('Al Badaa Lane',))
     grid([(-1150,-600),(-1990,-960),(-2380,-280),(-1500,-50)],-1.02,200,150)
@@ -148,7 +157,7 @@ def hand():
     # south: Al Quoz workshops, Business Bay south, Design District, Hartland
     grid([(-1700,1500),(-2000,1900),(-2050,2420),(-900,2430),(-850,1700),(-800,1290),(-1300,1230)],.15,230,190,names=('Al Quoz Lane',),skip=0);grid([(-2600,2300),(-2050,2420),(-900,2430),(-500,2700),(-1000,3400),(-1250,3800),(-3650,3800)],.25,270,220,names=('Al Quoz Lane',),skip=0)
     grid([(-850,1700),(-900,2430),(-420,2450),(0,2090),(-330,1800)],.2,200,170);grid([(700,2050),(900,2500),(1000,3130),(2380,3330),(2250,2600),(1950,1900),(1720,1400),(1200,1400)],.3,180,140,names=('Hartland Lane',));grid([(1950,1900),(2250,2600),(2500,3350),(3300,3100),(3300,1900),(3330,1400),(2500,1300),(1800,1500)],.1,210,160,names=('Design District Street',))
-    way([(1720,1400),(2500,1300),(3340,1400)],'street',1,name='Design District Street');way([(2050,300),(2500,600),(3400,500)],'street',1,name='Al Jaddaf Street');way([(2500,600),(2500,1300)],'street',1);grid([(1650,900),(2250,350),(2500,600),(3400,500),(3340,1400),(2500,1300),(1720,1400)],.1,220,170,names=('Al Jaddaf Lane',))
+    way([(1720,1400),(2500,1300),(3340,1400)],'street',1,name='Design District Street');way([(2330,690),(2500,620),(3400,500)] if CORE else [(2050,300),(2500,600),(3400,500)],'street',1,name='Al Jaddaf Street');way([(2500,600),(2500,1300)],'street',1);grid([(1650,900),(2250,350),(2500,600),(3400,500),(3340,1400),(2500,1300),(1720,1400)],.1,220,170,names=('Al Jaddaf Lane',))
     way([(830,-190),(1010,-330),(1090,-520),(1120,-640)],'street',1,name='Airstrip Road');runway=dict(x=1260,z0=-1500,z1=-660,w=30)
     can=LineString(curve([(-5200,-250),(-4400,-60),(-3700,-130),(-3000,60),(-2300,330),(-1489,767),(-1150,1000),(-750,1110),(-300,1165),(200,1130),(650,1010),(1080,900)],2));water.append(('Dubai Canal',can.buffer(48,cap_style=1)))
     lake=Polygon([(-70,150),(20,110),(110,170),(215,150),(330,190),(400,270),(330,330),(215,300),(170,350),(200,430),(120,470),(10,440),(-60,360),(-110,250)]).buffer(18).buffer(-18).buffer(22).buffer(-14);water.append(('Burj Lake',lake))
@@ -262,9 +271,9 @@ def height_zone(x,z,line,cls):
     if z<-560 and x>0: return R.choice([28,45,70,110,160])*R.uniform(.8,1.2),(30,50),(24,36),None,None
     if x>650: return R.uniform(12,40),(28,44),(20,30),None,None
     return R.choice([50,80,120,170,210])*R.uniform(.8,1.15),(28,40),(24,32),None,None
-def osm(path):
+def osm(path,whole=True):
     global runway
-    d=json.load(open(path));nd={e['id']:(e['lon'],e['lat']) for e in d['elements'] if e['type']=='node' and 'lat' in e}
+    d=json.load(open(path));nd={e['id']:(e['lon'],e['lat']) for e in d['elements'] if e['type']=='node' and 'lat' in e};WY={e['id']:e for e in d['elements'] if e['type']=='way'}
     X=lambda lo,la:((lo-LON0)*100790,(LAT0-la)*110770)
     hv={'motorway':'hwy','trunk':'hwy','primary':'main','secondary':'street','tertiary':'street','residential':'small','unclassified':'small','living_street':'small','motorway_link':'ramp','trunk_link':'ramp','primary_link':'ramp','secondary_link':'ramp','tertiary_link':'ramp'}
     fl=lambda v,q=None:(lambda m:float(m[0]) if m else q)(__import__('re').findall(r'[\d.]+',str(v or '')))
@@ -276,7 +285,7 @@ def osm(path):
             continue
         gs=[]
         if e['type']=='way': gs=[[X(p['lon'],p['lat']) for p in e['geometry'] if p]] if 'geometry' in e else [[X(*nd[i]) for i in e.get('nodes',[]) if i in nd]]
-        elif 'members' in e: gs=[[X(p['lon'],p['lat']) for p in m.get('geometry',[]) if p] for m in e['members'] if m.get('role')=='outer']
+        elif 'members' in e: gs=[[X(p['lon'],p['lat']) for p in m['geometry'] if p] if m.get('geometry') else [X(*nd[i]) for i in WY.get(m.get('ref'),{}).get('nodes',[]) if i in nd] for m in e['members'] if m.get('role')=='outer']
         for g in gs:
             if len(g)<2: continue
             if t.get('highway') in hv and e['type']=='way':
@@ -284,8 +293,10 @@ def osm(path):
                 if t.get('oneway')=='-1': g=g[::-1]
                 ln=int(fl(t.get('lanes'),0) or 0);ln=max(1,min(6,ln if one else round(ln/2))) if ln else (4 if c=='hwy' else 2 if one and c!='ramp' else CL[c][0] if c!='main' else 2)
                 lv=int(fl(t.get('layer'),1) or 1) if t.get('bridge') not in(None,'no') else 0
-                if t.get('tunnel') not in(None,'no') : lv=0
-                way(g,c,ln,one,max(0,lv),t.get('name:en') or t.get('name',''),False,park=False if one else None)
+                if t.get('tunnel') not in(None,'no'): continue
+                lv=min(lv,2)
+                if t.get('junction')=='roundabout': one=True;ln=min(ln,2)
+                way(g,c,ln,one,max(0,lv),re.sub(r' *\((north|south|east|west)\)$','',t.get('name:en') or t.get('name','')),False,park=False if one else None);ways[-1].update(src='o',rb=int(t.get('junction')=='roundabout'))
             elif 'building' in t and len(g)>3:
                 h=fl(t.get('height')) or (fl(t.get('building:levels'),0) or 0)*3.6
                 blds.append(dict(n=t.get('name:en') or t.get('name',''),poly=g,h=h or None,st=None,sh='poly'))
@@ -299,17 +310,144 @@ def osm(path):
         b['h']=n[len(n)//2] if n else (12 if a<400 else 24)
     for b in blds:
         if b['n']=='Burj Khalifa': b.update(sh='burj',x=0,z=0)
+    if not whole: return
     xs=[p for w in ways for p in w['l'].coords];x1=max(p[0] for p in xs);z0=min(p[1] for p in xs)
     runway=dict(x=x1+140,z0=z0+100,z1=z0+940,w=30);sand.append(box(x1+30,z0+40,x1+210,z0+1000))
     e=(x1+110,z0+960);near=min((w for w in ways if w['cls'] in('main','street','small')),key=lambda w:w['l'].distance(Point(e)));q=near['l'].interpolate(near['l'].project(Point(e)));way([(q.x,q.y),e],'street',1,name='Airstrip Road')
-real=len(sys.argv)>1
-osm(sys.argv[1]) if real else hand()
+def merge(path):
+    """real streets, buildings, water and trees in the middle; the hand-traced city is cut back and tied on around them"""
+    global CB
+    CB=box(-1120,-810,1198,1295);inner=CB.buffer(8)
+    H=dict(w=ways[:],b=blds[:],a=water[:],p=parks[:]);
+    for l in(ways,blds,water,parks,trees,signals): l.clear()
+    osm(path,False);RW=ways[:];RB=blds[:];RA=water[:];RP=parks[:]
+    for l in(ways,blds,water,parks): l.clear()
+    far={'hwy','main'};keep=[]
+    for w in RW:
+        g=w['l'] if w['cls'] in far else w['l'].intersection(CB.buffer(45))
+        for q in getattr(g,'geoms',[g]):
+            if q.geom_type=='LineString' and q.length>4: keep.append(dict(w,l=q))
+    out_=unary_union([w['l'].buffer(w['hw']+14) for w in keep if not inner.contains(w['l'])]);cutter=unary_union([inner,out_]);n0=0
+    drop={'Marasi Drive','Canal Bridge','Marasi Link'}
+    for w in H['w']:
+        if w['name'] in drop: continue
+        if not w['l'].intersects(cutter): ways.append(dict(w,cutt=1) if w['name'] in('Financial Centre Road','Business Bay Crossing') and w['cls']=='main' else w);continue
+        if w['cls']=='ramp' or w['lv'] and w['cls']!='hwy': continue
+        g=w['l'].difference(cutter)
+        for q in getattr(g,'geoms',[g]):
+            if q.geom_type=='LineString' and q.length>(60 if w['cls'] in('hwy','main') else 34): ways.append(dict(w,l=q,cutt=1))
+    ways.extend(keep)
+    way([(1243,-542),(1243,-600),(1200,-642)],'street',1,name='Airstrip Road')
+    # tie the loose ends together, one-way roads end to start
+    def ends(w): c=list(w['l'].coords);return c[0][:2],c[-1][:2]
+    def deg(p,w): return sum(1 for v in ways if v is not w and v['l'].distance(Point(p))<1.5)
+    loose=[];zone=CB.buffer(700).difference(CB.buffer(-60))
+    for w in ways:
+        for k,p in enumerate(ends(w)):
+            if (w.get('cutt') or w.get('src')) and zone.contains(Point(p)) and deg(p,w)==0:
+                c=[q[:2] for q in w['l'].coords];a,b=(c[1],c[0]) if k==0 else (c[-2],c[-1]);l=math.hypot(b[0]-a[0],b[1]-a[1]) or 1
+                loose.append(dict(w=w,k=k,p=p,d=((b[0]-a[0])/l,(b[1]-a[1])/l),o=bool(w.get('src'))))
+    used_=set();links=0;RK={'hwy':0,'main':1,'ramp':1,'street':2,'blvd':2,'small':3,'svc':3}
+    def link(p,dp,q,dq,cls,ln,one,name):
+        D=math.hypot(p[0]-q[0],p[1]-q[1]);k=D*.38;P=[p,(p[0]+dp[0]*k,p[1]+dp[1]*k),(q[0]+dq[0]*k,q[1]+dq[1]*k),q];c=[]
+        n=max(2,int(D/8))
+        for i in range(n+1):
+            t=i/n;u=1-t;c.append(tuple(u**3*P[0][j]+3*u*u*t*P[1][j]+3*u*t*t*P[2][j]+t**3*P[3][j] for j in(0,1)))
+        way(c,cls,ln,one,0,name,False);ways[-1]['tie']=1
+    for q in loose:
+        if q['w']['cls'] in('hwy','main'): print('  loose',q['w']['cls'],q['w']['name'],'real' if q['o'] else 'hand',q['k'],[round(v) for v in q['p']],[round(v,2) for v in q['d']])
+    pairs=[]
+    for i,a in enumerate(loose):
+        for j,b in enumerate(loose):
+            if i==j or a['o']==b['o'] or not a['o']: continue
+            D=math.dist(a['p'],b['p']);lim=420 if a['w']['cls']=='hwy' and b['w']['cls']=='hwy' else 330 if RK[a['w']['cls']]<2 and RK[b['w']['cls']]<2 else 130
+            if D>lim or (a['w']['cls']=='hwy')!=(b['w']['cls']=='hwy') and max(RK[a['w']['cls']],RK[b['w']['cls']])>1: continue
+            if a['w']['one'] and b['w']['one'] and a['k']==b['k']: continue
+            v=((b['p'][0]-a['p'][0])/(D+.01),(b['p'][1]-a['p'][1])/(D+.01));f=a['d'][0]*v[0]+a['d'][1]*v[1];g=-(b['d'][0]*v[0]+b['d'][1]*v[1])
+            if D>25 and (f<.2 or g<.2): continue
+            pairs.append((D*(1+abs(RK[a['w']['cls']]-RK[b['w']['cls']])*.4)*(2.4-f-g*.4),i,j))
+    for _,i,j in sorted(pairs):
+        a,b=loose[i],loose[j]
+        if i in used_ or (j in used_ if b['w']['one'] or not a['w']['one'] else b.get('n',{}).get(a['k'])): continue
+        b.setdefault('n',{})[a['k']]=1;used_|={i,j};w=a['w'] if RK[a['w']['cls']]>=RK[b['w']['cls']] else b['w'];w=dict(w,ln=min(a['w']['ln'],b['w']['ln']));one=a['w']['one'] or b['w']['one']
+        if a['k']==1: link(a['p'],a['d'],b['p'],b['d'],w['cls'],w['ln'],one,a['w']['name'] or b['w']['name'])
+        else: link(b['p'],b['d'],a['p'],a['d'],w['cls'],w['ln'],one,a['w']['name'] or b['w']['name'])
+        links+=1
+    # what is still loose: run on to the next road, or turn back to the lane beside it
+    turned=0
+    for i,a in enumerate(loose):
+        if i in used_: continue
+        w=a['w']
+        if w['one']:
+            c=[(math.dist(a['p'],b['p']),j) for j,b in enumerate(loose) if j not in used_ and j!=i and b['w']['one'] and b['k']!=a['k'] and a['d'][0]*b['d'][0]+a['d'][1]*b['d'][1]>.6 and math.dist(a['p'],b['p'])<60]
+            if c:
+                D,j=min(c);b=loose[j];used_|={i,j};A,B_=(a,b) if a['k']==1 else (b,a);k=max(14,D*.7);m=[(A['p'][0]+A['d'][0]*k,A['p'][1]+A['d'][1]*k),(B_['p'][0]+B_['d'][0]*k,B_['p'][1]+B_['d'][1]*k)];way([A['p'],*m,B_['p']],'small',1,True,0,w['name']);ways[-1]['tie']=1;turned+=1;continue
+        P=Point(a['p']);best=None
+        for v in ways:
+            if v is w or v['cls'] in('hwy',) or v['lv'] or v['cls']=='ramp' or v.get('tie') and w['cls']=='ramp': continue
+            q=v['l'].interpolate(v['l'].project(P));D=q.distance(P)
+            if 1.5<D<(170 if not w['one'] else 120) and ((q.x-a['p'][0])*a['d'][0]+(q.y-a['p'][1])*a['d'][1])/D>.35 and (best is None or D<best[0]): best=(D,(q.x,q.y))
+        if best:
+            c=[a['p'],best[1]];c=c if a['k']==1 else c[::-1];way(c,w['cls'] if w['cls']!='main' else 'street',min(w['ln'],2),w['one'],0,w['name'],False);ways[-1]['tie']=1;used_.add(i);links+=1
+    print('real ways',len(keep),'loose ends',len(loose),'joined',links,'turned',turned,'left',len(loose)-len(used_))
+    # water: the real canal and lake
+    for a in H['a']:
+        if a[0] in('Dubai Canal','Burj Lake','Hartland Lagoon'): continue
+        water.append(a)
+    W1=water[:]
+    for a in RA:
+        if a[1].area>300: water.append(('Burj Lake' if 'Burj' in a[0] else a[0],a[1]))
+    for a in H['p']:
+        q=a.difference(CB)
+        if not q.is_empty: parks.append(q)
+    for a in RP: parks.append(a.intersection(CB.buffer(30)))
+    # buildings: real outlines inside, landmarks keep their modelled shapes
+    for b in RB:
+        c=Polygon(b['poly']).buffer(0)
+        if c.is_empty or not CB.buffer(25).contains(c.representative_point()) or c.area<45: continue
+        if 'Burj Khalifa' == b['n'] or c.distance(Point(0,0))<60 and b['h']>200: continue
+        if b['h']<3: b['h']=6
+        if b['n']=='Dubai Opera':
+            q=list(c.minimum_rotated_rectangle.exterior.coords)[:4];b.update(poly=q,sh='opera',h=34,st=2)
+        elif b['n']=='The Dubai Mall' and c.area>20000: b.update(sh='mall',h=30,st=8)
+        blds.append(b)
+    for b in H['b']:
+        x,z=(b['x'],b['z']) if 'x' in b else Polygon(b['poly']).centroid.coords[0]
+        if b['sh'] in('burj','home') or not CB.buffer(20).contains(Point(x,z)): blds.append(b)
+CB=None
+real=len(sys.argv)>1 and not CORE
+if real: osm(sys.argv[1])
+else:
+    hand()
+    if CORE: merge(CORE)
+def cross_fix():
+    """nothing crosses a motorway on the level: local lanes stop short, streets climb over"""
+    HW=[w for w in ways if w['cls']=='hwy' and not w['lv']];U=unary_union([w['l'].buffer(w['hw']) for w in HW]);out=[];nb=nc=0
+    for w in ways:
+        if w['cls'] in('hwy','ramp') or w['lv'] or w.get('src') or not w['l'].intersects(U): out.append(w);continue
+        L=w['l'];local=w['cls'] in('small','svc');m=26 if local else 30;c=[]
+        for g in getattr(L.intersection(U),'geoms',[L.intersection(U)]):
+            if g.geom_type!='LineString' or g.length<6: continue
+            d=sorted((L.project(Point(g.coords[0])),L.project(Point(g.coords[-1]))));c.append([max(0,d[0]-m),min(L.length,d[1]+m)])
+        c.sort();mg=[]
+        for a in c:
+            if mg and a[0]<mg[-1][1]+60: mg[-1][1]=max(mg[-1][1],a[1])
+            else: mg.append(a)
+        if not mg: out.append(w);continue
+        p=0
+        for x,y in mg:
+            if x>p+12: out.append(dict(w,l=substring(L,p,x)))
+            if not local and x>70 and y<L.length-70: out.append(dict(w,l=substring(L,x,y),lv=1,park=False));nb+=1
+            else: nc+=1
+            p=y
+        if p<L.length-12: out.append(dict(w,l=substring(L,p,L.length)))
+    ways[:]=out;print('flyovers added',nb,'lanes ended at a motorway',nc)
 # ---- junctions: snap loose ends, cut ground-level roads where they meet
 # ---- no road may run into the water: real streets get a bridge, local lanes stop at the shore
 def shore_fix():
     W0=unary_union([w[1] for w in water]) if water else None
     if W0 is None or W0.is_empty: return
-    if not real:
+    if not real and not CORE:
         lag=[w[1] for w in water if 'Lagoon' in w[0]]
         for g in lag: way(list(g.buffer(26).simplify(1).exterior.coords),'small',1,name='Lagoon Road',smooth=False)
     out=[];nb=nc=0
@@ -331,10 +469,12 @@ def shore_fix():
             p=y
         if p<L.length-12: out.append(dict(w,l=substring(L,p,L.length)))
     ways[:]=out;print('bridges added',nb,'lanes ended at the shore',nc)
+if CORE: cross_fix()
 shore_fix()
 def pts(w): return [tuple(p[:2]) for p in w['l'].coords]
 if not real:
     for w in ways:
+        if w.get('src') or w.get('tie'): continue
         p=pts(w)
         for k in(0,-1):
             e=Point(p[k]);best=None
@@ -354,29 +494,30 @@ for i,w in enumerate(ways):
         v=ways[j]
         ep=[pts(w)[0],pts(w)[-1],pts(v)[0],pts(v)[-1]]
         if w['lv']!=v['lv']:
-            for e in ep:
-                E=Point(e)
-                if w['l'].distance(E)<.6 and v['l'].distance(E)<.6 : cut[i].add(e);cut[j].add(e)
+            for e in ep: # a deck and a ground road meet only where both of them end
+                if min(math.dist(e,ep[0]),math.dist(e,ep[1]))<.6 and min(math.dist(e,ep[2]),math.dist(e,ep[3]))<.6 or not CORE and w['l'].distance(Point(e))<.6 and v['l'].distance(Point(e))<.6: cut[i].add(e);cut[j].add(e)
             continue
         X=w['l'].intersection(v['l'])
         for g in getattr(X,'geoms',[X]):
             if g.is_empty: continue
-            if g.geom_type=='Point' and not real: cut[i].add((g.x,g.y));cut[j].add((g.x,g.y))
+            if g.geom_type=='Point' and not real and not(w.get('src') and v.get('src')): cut[i].add((g.x,g.y));cut[j].add((g.x,g.y))
         for e in ep:
             E=Point(e)
             if w['l'].distance(E)<.6 and v['l'].distance(E)<.6: cut[i].add(e);cut[j].add(e)
-        if real:
+        if real or w.get('src') and v.get('src'):
             s=set((round(p[0],1),round(p[1],1)) for p in pts(v))
             for p in pts(w):
                 if (round(p[0],1),round(p[1],1)) in s: cut[i].add(p);cut[j].add(p)
 nodes=[];NG={}
-def node(p):
+NLV=[]
+def node(p,lv=0):
     k=(round(p[0]/4),round(p[1]/4))
     for a in(-1,0,1):
         for b in(-1,0,1):
             for n in NG.get((k[0]+a,k[1]+b),[]):
-                if math.hypot(nodes[n][0]-p[0],nodes[n][1]-p[1])<3: return n
-    nodes.append([p[0],p[1]]);NG.setdefault(k,[]).append(len(nodes)-1);return len(nodes)-1
+                q=math.hypot(nodes[n][0]-p[0],nodes[n][1]-p[1])
+                if q<3 and (q<.25 or lv in NLV[n] or not CORE): NLV[n].add(lv);return n
+    NLV.append({lv});nodes.append([p[0],p[1]]);NG.setdefault(k,[]).append(len(nodes)-1);return len(nodes)-1
 edges=[]
 for i,w in enumerate(ways):
     L=w['l'];ds=sorted(set([0,L.length]+[L.project(Point(c)) for c in cut[i]]));q=[ds[0]]
@@ -387,7 +528,7 @@ for i,w in enumerate(ways):
     for a,b in zip(q,q[1:]):
         s=substring(L,a,b)
         if s.length<3: continue
-        c=list(s.coords);na,nb=node(c[0]),node(c[-1])
+        c=list(s.coords);na,nb=node(c[0],w['lv']),node(c[-1],w['lv'])
         if na==nb and s.length<30: continue
         n=max(1,round(s.length/9));p=[[*s.interpolate(k/n,normalized=True).coords[0]] for k in range(n+1)];p[0]=nodes[na][:2];p[-1]=nodes[nb][:2]
         edges.append(dict(a=na,b=nb,p=p,w=w,L=s.length))
@@ -405,6 +546,35 @@ for n in range(len(nodes)):
                 if v not in seen: seen[v]=n;st.append(v)
     if len(c)>len(best): best=c
 B=set(best);edges=[e for e in edges if e['a'] in B]
+if CORE:
+    ZN=CB.buffer(720);cutn=0
+    for _ in range(40):
+        O={};I={}
+        for e in edges:
+            O.setdefault(e['a'],[]).append(e);I.setdefault(e['b'],[]).append(e)
+            if not e['w']['one']: O.setdefault(e['b'],[]).append(e);I.setdefault(e['a'],[]).append(e)
+        kill=set()
+        for e in edges:
+            w=e['w'];A,Z=e['a'],e['b']
+            if w['one'] and (not [x for x in O.get(Z,[]) if x is not e] or not [x for x in I.get(A,[]) if x is not e]): kill.add(id(e))
+            elif not w['one'] and e['L']<130 and ZN.contains(Point(nodes[A])) and (w.get('cutt') or w.get('tie') or w['cls'] in('main','street')):
+                if len({id(x) for x in O.get(A,[])+I.get(A,[])})<2 or len({id(x) for x in O.get(Z,[])+I.get(Z,[])})<2: kill.add(id(e))
+        if not kill: break
+        cutn+=len(kill);edges=[e for e in edges if id(e) not in kill]
+    adj={}
+    for e in edges: adj.setdefault(e['a'],[]).append(e);adj.setdefault(e['b'],[]).append(e)
+    seen=set();best=set()
+    for n in adj:
+        if n in seen: continue
+        st=[n];c={n}
+        while st:
+            u=st.pop()
+            for e in adj[u]:
+                for v in(e['a'],e['b']):
+                    if v not in c: c.add(v);st.append(v)
+        seen|=c
+        if len(c)>len(best): best=c
+    n0=len(edges);edges=[e for e in edges if e['a'] in best];B=best;print('dead ends trimmed',cutn,'islands dropped',n0-len(edges))
 # ---- heights: decks at 6.6 m per level, ramps fall away along the road
 H=[0]*len(nodes);pq=[]
 for e in edges:
@@ -412,8 +582,21 @@ for e in edges:
         for n in(e['a'],e['b']):
             h=6.6*e['w']['lv']
             if h>H[n]: H[n]=h;heapq.heappush(pq,(-h,n))
+PIN=set()
+if CORE: # a road that passes under a deck stays on the ground, however close the ramp is
+    on=set(n for e in edges if e['w']['lv'] for n in(e['a'],e['b']));DK=[LineString(e['p']).buffer(e['w']['hw']+1) for e in edges if e['w']['lv']];DT=STRtree(DK)
+    for e in edges:
+        if e['w']['lv']: continue
+        l=LineString(e['p'])
+        for q in DT.query(l):
+            g=DK[q].intersection(l)
+            if g.length>4:
+                for n in(e['a'],e['b']):
+                    if n not in on: PIN.add(n)
 adj={}
 for k,e in enumerate(edges): adj.setdefault(e['a'],[]).append(k);adj.setdefault(e['b'],[]).append(k)
+for n in list(PIN):
+    if any(edges[k]['L']<48 and not edges[k]['w']['lv'] and (edges[k]['a'] in on or edges[k]['b'] in on) for k in adj.get(n,[])): PIN.discard(n)
 while pq:
     h,n=heapq.heappop(pq);h=-h
     if h<H[n]-1e-6: continue
@@ -421,18 +604,34 @@ while pq:
         e=edges[k]
         if e['w']['lv']: continue
         m=e['b'] if e['a']==n else e['a'];g=h-GRADE*e['L']
+        if m in PIN: continue
         if g>H[m]+.01: H[m]=g;heapq.heappush(pq,(-g,m))
+if PIN: # and the roads next to it come down gently
+    cap={n:0 for n in PIN};pq=[(0,n) for n in PIN];heapq.heapify(pq)
+    while pq:
+        h,n=heapq.heappop(pq)
+        if h>cap[n]+1e-6 or h>14: continue
+        for k in adj.get(n,[]):
+            e=edges[k]
+            if e['w']['lv']: continue
+            m=e['b'] if e['a']==n else e['a'];g=h+.12*e['L']
+            if g<cap.get(m,99): cap[m]=g;heapq.heappush(pq,(g,m))
+    for n,h in cap.items():
+        if n not in on: H[n]=min(H[n],h)
 for e in edges:
     n=len(e['p'])-1;ha,hb,L=H[e['a']],H[e['b']],e['L']
     for k,p in enumerate(e['p']):
         t=k/n
         if e['w']['lv']: y=max(ha+(hb-ha)*t,6.6*e['w']['lv'])
         else:
-            y=max(0,ha-GRADE*t*L,hb-GRADE*(1-t)*L)
+            y=max(0,ha-GRADE*t*L,hb-GRADE*(1-t)*L) if abs(ha-hb)<=GRADE*L+.05 else ha+(hb-ha)*t*t*(3-2*t)
         p.append(y)
     y=[p[2] for p in e['p']]  # soften the crest and the foot of the ramp
     for _ in range(2): y=[y[0]]+[(y[i-1]+2*y[i]+y[i+1])/4 for i in range(1,len(y)-1)]+[y[-1]]
     for p,v in zip(e['p'],y): p[2]=v if v>.03 else 0
+_g=sorted(((abs(H[e['a']]-H[e['b']])/e['L'],round(nodes[e['a']][0]),round(nodes[e['a']][1]),round(e['L'])) for e in edges),reverse=True);print('pinned',len(PIN),'steepest',[(round(a,2),b,c,d) for a,b,c,d in _g[:14]],'over 14%',sum(1 for q in _g if q[0]>.14),flush=True)
+if '--roads' in sys.argv:
+    json.dump(dict(E=[[0,0,e['w']['cls'],e['w']['one'],e['w']['lv'],e['w'].get('src',''),e['w'].get('tie',0),[round(v,1) for p in e['p'] for v in p]] for e in edges],A=[list(a[1].exterior.coords) if a[1].geom_type=='Polygon' else [] for a in water]),open('/tmp/roads.json','w'));print('edges',len(edges));sys.exit()
 # ---- surfaces
 gl=[]
 for e in edges:
@@ -450,8 +649,14 @@ ro=ro.difference(wet)
 hz=unary_union([LineString([q[:2] for q in e['p']]).buffer(e['w']['hw']+1.2) for e in edges if e['w']['cls'] in('hwy','ramp')] or [Polygon()])
 walkw=unary_union([LineString([q[:2] for q in e['p']]).buffer(e['w']['hw']+(6 if e['w']['cls']=='blvd' else 4.6)) for e in edges if e['w']['cls'] not in('hwy','ramp') and max(q[2] for q in e['p'])<1.5])
 walk=walkw.difference(ro).difference(hz).difference(wet).difference(low).buffer(-.4).buffer(.4)
-quay=wet.buffer(5).difference(wet).difference(ro).difference(low.buffer(1)); 
+ISL=Polygon()
+if CORE: # the strip between two one-way halves of a road, and the islands at junctions, are planted
+    ow=unary_union([LineString([q[:2] for q in e['p']]).buffer(e['w']['hw']) for e in edges if e['w']['one'] and e['w']['cls'] not in('hwy',) and max(q[2] for q in e['p'])<.9 and e['L']>6])
+    ISL=unary_union([g for g in getattr(ow.buffer(8.5).buffer(-8.6).difference(ro.buffer(.15)).buffer(-.5).buffer(.5),'geoms',[]) if g.area>9]).difference(wet).difference(low)
+    walk=walk.difference(ISL.buffer(.1)).buffer(-.3).buffer(.3)
+quay=wet.buffer(5).difference(wet).difference(ISL).difference(ro).difference(low.buffer(1)); 
 if runway: rw=box(runway['x']-runway['w'],runway['z0'],runway['x']+runway['w'],runway['z1'])
+print('surfaces done',flush=True)
 # ---- buildings
 taken=unary_union([ro.buffer(5),decks.buffer(4),wet.buffer(6),walk]+([rw.buffer(20)] if runway else [])+([AIR['poly'].buffer(12)] if AIR else []));placed=[]
 def rect(x,z,w,d,r): return affinity.translate(affinity.rotate(box(-w/2,-d/2,w/2,d/2),r,origin=(0,0),use_radians=True),x,z)
@@ -463,10 +668,18 @@ def hits(p):
             for q in grid.get((i,j),[]):
                 if q.distance(p)<3.5: return True
     return False
+def over(p):
+    b=p.bounds
+    for i in range(int(b[0]//80),int(b[2]//80)+1):
+        for j in range(int(b[1]//80),int(b[3]//80)+1):
+            for q in grid.get((i,j),[]):
+                if q.intersects(p) and q.intersection(p).area>.2*min(p.area,q.area): return True
+    return False
 def put(p):
     b=p.bounds
     for i in range(int(b[0]//80),int(b[2]//80)+1):
         for j in range(int(b[1]//80),int(b[3]//80)+1): grid.setdefault((i,j),[]).append(p)
+KEEPOFF=unary_union([ro.buffer(1.2),decks.buffer(1.5),wet])
 out=[]
 from shapely.prepared import prep
 PT=prep(taken)
@@ -491,12 +704,12 @@ for b in blds:
     if 'poly' in b and 'x' not in b:
         p=Polygon(b['poly']).buffer(0)
         if p.geom_type!='Polygon': p=max(p.geoms,key=lambda g:g.area)
-        if real:
-            p=p.difference(ro)
+        if real or CORE:
+            p=p.difference(KEEPOFF.intersection(box(*p.bounds).buffer(3)))
             if p.is_empty: continue
             if p.geom_type!='Polygon': p=max(p.geoms,key=lambda g:g.area)
-        else: p=p.difference(taken.buffer(2));p=max(getattr(p,'geoms',[p]),key=lambda g:g.area)
-        if p.area<30: continue
+        else: p=p.difference(taken.buffer(2).intersection(box(*p.bounds).buffer(5)));p=max(getattr(p,'geoms',[p]),key=lambda g:g.area)
+        if p.area<30 or CORE and over(p): continue
         st=b['st'] if b['st'] is not None else (R.randint(0,3) if b['h']>45 else R.randint(4,7))
         p=simple(p,.8);put(p);c=p.representative_point();out.append(dict(n=b['n'],p=ring(p),h=round(b['h'],1),s=st,k=b['sh']));continue
     ok=None
@@ -521,6 +734,7 @@ if not real:
                     if row: hh*=.7
                     o=w['hw']+(7.5 if w['cls']=='blvd' else 6.2)+D/2+row*(D+9)+(5.5 if kd=='villa' else 0)
                     x=q.x-math.sin(h)*o*side;z=q.y+math.cos(h)*o*side;p=rect(x,z,W,D,h)
+                    if CB and CB.contains(Point(x,z)): d+=30;continue
                     if R.random()<(.3 if row else .16): d+=R.uniform(14,30);continue
                     if not PT.intersects(p) and not PK.intersects(p) and not hits(p) and BB[0]<x<BB[2] and BB[1]<z<BB[3]:
                         put(p);s=st if st is not None else (R.choice([0,0,1,1,2,3,3,6]) if hh>45 else R.choice([4,5,6,8]))
@@ -532,7 +746,7 @@ if not real: # fill the middles of the blocks
     for i in range(int(BB[0]//24),int(BB[2]//24)+1):
         for j in range(int(BB[1]//22),int(BB[3]//22)+1):
             x=(i+R.uniform(.2,.8))*24;z=(j+R.uniform(.2,.8))*22;p0=Point(x,z)
-            if R.random()<.22: continue
+            if R.random()<.22 or CB and CB.contains(p0): continue
             L=SR[ST.nearest(p0)];dd=L.distance(p0)
             if dd>120 or dd<26: continue
             hh,(a,b2),(c,f),st,kd=height_zone(x,z,L,'small')
@@ -542,8 +756,9 @@ if not real: # fill the middles of the blocks
                 if PT.intersects(pb) or PK.intersects(p) or hits(pb) or p.area<90: continue
                 put(p);out.append(dict(n='',p=ring(p),h=round(hh*.75,1),s=st if st is not None else R.choice([4,5,6,8]),k=kd or 'box'));break
     print('infill',len(out)-n0)
+print('buildings done',len(out),flush=True)
 bl=unary_union([Polygon(list(zip(o['p'][::2],o['p'][1::2]))) for o in out])
-blb=bl.buffer(3);park=park.difference(blb)
+blb=bl.buffer(3);park=park.difference(blb).union(ISL.difference(bl))
 verge=unary_union([LineString([q[:2] for q in e['p']]).buffer(e['w']['hw']+17) for e in edges if e['w']['cls'] in('hwy','ramp') or max(q[2] for q in e['p'])>1]).buffer(14).buffer(-14)
 PG=lambda ks:unary_union([Polygon(list(zip(o['p'][::2],o['p'][1::2]))) for o in out if (o['k'] in('villa','shed'))==(ks==1)] or [Polygon()])
 pave=PG(0).buffer(20).buffer(14).buffer(-14).union(unary_union([Polygon(list(zip(o['p'][::2],o['p'][1::2]))).buffer(9) for o in out if o['k']=='shed'] or [Polygon()])).union(unary_union([w[1].buffer(38) for w in water if 'ake' in w[0] or 'ountain' in w[0]] or [Polygon()])).difference(verge).difference(ro).difference(wet).difference(park).difference(walk)
@@ -609,12 +824,12 @@ for e in R.sample(edges,len(edges)):
     garages.append([round(x,1),round(z,1)])
 lake=[p for n,p in water if 'ake' in n or 'ountain' in n]
 if AIR: AIR=dict(AIR);AIR.pop('poly')
-M=dict(air=AIR,src='OpenStreetMap' if real else 'hand-traced',ts=TS,N=[[round(nodes[n][0],1),round(nodes[n][1],1),round(H[n],2)] for n in used],
- E=[[rem[e['a']],rem[e['b']],['hwy','ramp','main','blvd','street','small','svc'].index(e['w']['cls']),e['w']['ln'],int(e['w']['one']),round(e['w']['med'],1),round(e['w']['hw'],2),int(bool(e['w']['park'])),nm(e['w']['name']),[round(v,1 if k<2 else 2) for p in e['p'] for k,v in enumerate(p)]] for e in edges],
+M=dict(air=AIR,src='OpenStreetMap' if real else 'OpenStreetMap (Downtown, Business Bay, canal) and hand-traced' if CORE else 'hand-traced',ts=TS,N=[[round(nodes[n][0],1),round(nodes[n][1],1),round(H[n],2)] for n in used],
+ E=[[rem[e['a']],rem[e['b']],['hwy','ramp','main','blvd','street','small','svc'].index(e['w']['cls']),e['w']['ln'],int(e['w']['one']),round(e['w']['med'],1),round(e['w']['hw'],2),int(bool(e['w']['park'])),nm(e['w']['name']),[round(v,1 if k<2 else 2) for p in e['p'] for k,v in enumerate(p)],e['w'].get('rb',0)] for e in edges],
  names=names,T=T,B=out,run=runway,trees=[[round(a,1),round(b,1)] for a,b in trees],box=BOX,garage=garages,lake=[round(v,1) for c in list(lake[0].simplify(.5).exterior.coords)[:-1] for v in c[:2]] if lake else None,
  metro=[[round(v,1) for p in l for v in p] for l in metro],stations=[[n,round(x,1),round(z,1)] for n,x,z in stations])
 s=json.dumps(M,separators=(',',':'),ensure_ascii=False)
-head="'use strict';\n// Downtown Dubai. "+("Map data (c) OpenStreetMap contributors, ODbL." if real else "Traced by hand from known landmark positions; shapes are approximate.")+" Rebuild with tools/mkmap.py.\n"
-open(sys.argv[2] if len(sys.argv)>2 else '../sunset/src/map.js','w').write(head+'const DXB='+s+';\n')
+head="'use strict';\n// Downtown Dubai. "+("Map data (c) OpenStreetMap contributors, ODbL." if real else "Downtown Dubai, Business Bay and the canal: map data (c) OpenStreetMap contributors, ODbL. The rest is traced by hand; shapes are approximate." if CORE else "Traced by hand from known landmark positions; shapes are approximate.")+" Rebuild with tools/mkmap.py.\n"
+open(sys.argv[2] if len(sys.argv)>2 and not CORE else '../sunset/src/map.js','w').write(head+'const DXB='+s+';\n')
 print('nodes',len(used),'edges',len(edges),'buildings',len(out),'named',sum(1 for o in out if o['n']),'tall>100',sum(o['h']>100 for o in out),'km',round(sum(e['L'] for e in edges)/1000,1),'bytes',len(s),'box',M['box'],'tiles',len(T),'garages',len(garages),'deck edges',sum(max(q[2] for q in e['p'])>1 for e in edges))
 json.dump(M,open('/tmp/map.json','w'))

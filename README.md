@@ -4,7 +4,7 @@ Unofficial fan prototype: a top-down open-world driving and action game set in D
 
 Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. The code, city and characters are original, and no assets from their games are used.
 
-![Menu](screenshot.png)
+![A flyover in Downtown Dubai](screenshot.png)
 
 ## Play
 
@@ -19,5 +19,9 @@ Controls and credits are in [README.txt](README.txt).
 
 ## Build
 
-- **Map:** `tools/mkmap.py` generates `src/map.js`.
+- **Map:** `tools/mkmap.py --core downtown_raw.json` generates `src/map.js` from an OpenStreetMap export of Downtown Dubai, with a hand-traced city around it.
 - **Android:** `KEYSTORE_PASS=... sh android/build.sh`. The signing key `android/lowsun.keystore` is not in this repository. Updates only install over the old app when signed with the same key.
+
+## Map data
+
+Streets, buildings, water and parks of Downtown Dubai, Business Bay and the Dubai Canal are from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors. `src/map.js` is made available under the [Open Database License](https://opendatacommons.org/licenses/odbl/).

@@ -9,7 +9,7 @@ function tileNoise(n,cells,rng){ // tileable value noise, n*n floats 0..1
   return o}
 function fbm(n,base,oct,rng){const o=new Float32Array(n*n);let a=.5,s=0;for(let k=0;k<oct;k++){const c=base<<k;if(c>n)break;const t=tileNoise(n,c,rng);for(let i=0;i<o.length;i++)o[i]+=t[i]*a;s+=a;a*=.55}for(let i=0;i<o.length;i++)o[i]/=s;return o}
 function canv(w,h=w){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
-function tex(c,srgb=true){const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t}
+function tex(c,srgb=true){const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=MOBILE?6:16;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t}
 function fromHeight(n,h,k){const c=canv(n),x=c.getContext('2d'),im=x.createImageData(n,n),d=im.data;
   for(let y=0;y<n;y++)for(let i=0;i<n;i++){const l=h[y*n+(i+n-1)%n],r=h[y*n+(i+1)%n],u=h[((y+n-1)%n)*n+i],b=h[((y+1)%n)*n+i];let nx=(l-r)*k,ny=(b-u)*k,m=1/Math.sqrt(nx*nx+ny*ny+1),p=(y*n+i)*4;d[p]=(nx*m*.5+.5)*255;d[p+1]=(ny*m*.5+.5)*255;d[p+2]=(m*.5+.5)*255;d[p+3]=255}
   x.putImageData(im,0,0);return tex(c,false)}
@@ -61,7 +61,7 @@ function buildTextures(){
     cell(6,()=>{x.strokeStyle=paint;x.lineWidth=11;x.beginPath();x.arc(-48,30,34,0,TAU);x.moveTo(82,30);x.arc(48,30,34,0,TAU);x.moveTo(-48,30);x.lineTo(-14,-24);x.lineTo(34,-24);x.lineTo(48,30);x.moveTo(-14,-24);x.lineTo(6,30);x.lineTo(34,-24);x.stroke()});
     cell(7,()=>{x.fillStyle='rgba(40,34,42,.95)';x.beginPath();x.arc(0,0,100,0,TAU);x.fill();x.strokeStyle='rgba(120,108,112,.8)';x.lineWidth=7;for(const r of[96,66,34]){x.beginPath();x.arc(0,0,r,0,TAU);x.stroke()}for(let i=0;i<12;i++){x.rotate(TAU/12);x.fillRect(40,-4,50,8)}});
     const blob=(k,a)=>()=>{for(let i=0;i<k;i++){const px=g.r(-50,50),py=g.r(-50,50),r=g.r(20,62),q=x.createRadialGradient(px,py,1,px,py,r);q.addColorStop(0,`rgba(10,7,14,${a})`);q.addColorStop(1,'rgba(10,7,14,0)');x.fillStyle=q;x.fillRect(-128,-128,256,256)}};
-    cell(8,blob(9,.32));cell(9,()=>{x.fillStyle='rgba(16,13,20,.5)';x.fillRect(-105,-105,210,210)});
+    cell(8,blob(9,.32));cell(9,()=>{x.fillStyle='rgba(18,18,20,.24)';x.fillRect(-105,-105,210,210);x.strokeStyle='rgba(12,12,14,.4)';x.lineWidth=5;x.strokeRect(-105,-105,210,210);for(let i=0;i<260;i++){x.fillStyle=`rgba(${g.chance(.5)?'10,10,12':'150,146,140'},.16)`;x.fillRect(g.r(-104,100),g.r(-104,100),4,4)}});
     cell(10,()=>{const q=x.createLinearGradient(0,-122,0,122);q.addColorStop(0,'rgba(8,5,22,.72)');q.addColorStop(.35,'rgba(8,5,22,.3)');q.addColorStop(1,'rgba(8,5,22,0)');x.fillStyle=q;x.fillRect(-128,-128,256,256)});
     cell(11,()=>{x.strokeStyle='rgba(10,8,14,.7)';x.lineWidth=3;for(let k=0;k<5;k++){let px=g.r(-90,90),py=-115;x.beginPath();x.moveTo(px,py);while(py<110){px=clamp(px+g.r(-22,22),-115,115);py+=g.r(8,24);x.lineTo(px,py)}x.stroke()}});
     cell(12,word('WAIT'));cell(13,word('HERE'));cell(14,blob(22,.12));
@@ -129,6 +129,17 @@ function buildMaterials(){
     #endif`);THREE.ShaderChunk.lights_pars_begin=`#ifdef USE_CLOUD
     uniform vec4 uCl;float clh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*43.);}float cln(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(clh(i),clh(i+vec2(1,0)),f.x),mix(clh(i+vec2(0,1)),clh(i+vec2(1,1)),f.x),f.y);}
     #endif\n`+THREE.ShaderChunk.lights_pars_begin}
+  // real sunlight throws a sharp shadow at the foot of a pole and a soft one at its tip: look for what blocks the light,
+  // measure how far above the ground it is, and blur the edge by that much. shadowRadius carries the size of the sun.
+  if(!MOBILE){const K='shadowmap_pars_fragment',c=THREE.ShaderChunk[K],h='float getShadow( sampler2D shadowMap,',a=c.lastIndexOf(h),b=c.indexOf('#endif\n\t#if NUM_SUN_LIGHT_SHADOWS',a);if(a>0&&b>a)THREE.ShaderChunk[K]=c.slice(0,a)+`float getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
+      vec3 sc=shadowCoord.xyz/shadowCoord.w;vec3 dx=dFdx(sc),dy=dFdy(sc);if(sc.x<0.||sc.x>1.||sc.y<0.||sc.y>1.||sc.z>1.)return 1.;
+      float det=dx.x*dy.y-dx.y*dy.x;vec2 gr=abs(det)>1e-14?vec2(dy.y*dx.z-dx.y*dy.z,dx.x*dy.z-dy.x*dx.z)/det:vec2(0.);
+      vec2 tx=1./shadowMapSize;float z=sc.z+shadowBias,ph=6.2832*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),se=max(shadowRadius*.2,tx.x*2.),sum=0.,n=0.;
+      for(int i=0;i<18;i++){float r=pow((float(i)+.2)/18.,1.7)*se,a=float(i)*2.39996+ph;vec2 o=vec2(cos(a),sin(a))*r;float zr=z+clamp(dot(gr,o),-.015,.015),d=textureLod(shadowMap,sc.xy+o,0.).r;if(d<zr){sum+=d;n+=1.;}}
+      if(n<.5)return 1.;float w=clamp((z-sum/n)*shadowRadius,tx.x*1.15,se*1.15),s=0.;
+      for(int i=0;i<22;i++){float r=sqrt((float(i)+.5)/22.)*w,a=float(i)*2.39996+ph;vec2 o=vec2(cos(a),sin(a))*r;s+=step(z+clamp(dot(gr,o),-.015,.015),textureLod(shadowMap,sc.xy+o,0.).r);}
+      return mix(1.,s/22.,shadowIntensity);}
+    `+c.slice(b);else console.error('soft shadows: chunk not found')}
   for(const k in M){for(const m of[].concat(M[k])){if(!m.isMeshStandardMaterial)continue;m.defines={...m.defines,USE_CLOUD:''};const o=m.onBeforeCompile;m.onBeforeCompile=(s,g)=>{s.uniforms.uCl=U.cl;o.call(m,s,g)};if(!Object.prototype.hasOwnProperty.call(m,'customProgramCacheKey'))m.customProgramCacheKey=()=>'c_'+k}}
   M.blob=new THREE.MeshBasicMaterial({map:T.glow,color:0,transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 }

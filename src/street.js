@@ -131,17 +131,18 @@ function*buildDetail(c){const on=()=>{BC=CUR=c},T=TT[tkey(c.i,c.j)]||{},ox=c.i*T
   for(const[n,x,z]of DXB.stations)if(hyp(x-c.ox,z-c.oz)<120)for(let k=0;k<26;k++){const x1=x+R.r(-45,45),z1=z+R.r(-45,45);if(inBC(x1,z1)&&cover(x1,z1,0)<5&&clearAt(x1,z1,.8))stamp(R.pick(['bike','escooter','longplanter','seat','totem']),x1,.16,z1,R.r(0,6),1,C(R.pick(BOXC)))}
   on();yield*finishCell(c);if(c.bsp)moor(c,c.bsp)}
 const afloat=(k,x,z,h,col)=>{if(k==='buoy'||CUR.sink){if(k==='buoy')stamp(k,x,-.95,z,h,1,C(col));return}(CUR.bsp||(CUR.bsp=[])).push([k,x,z,h,col])};
-const okPave=(x,z,r=.4)=>!inHome(x,z,.3)&&cover(x,z,0)<20&&cover(x,z,1)<20&&!lowDeck(x,z)&&clearAt(x,z,r);
-function streetDetail(e,Z){if(e.top>1.2)return;const hw=e.hw,s0=e.ta+2.5,s1=e.L-e.tb-2.5,B=e.c===BLVD,fz=hw+1.15,big=e.c===MAIN||B;
+const dry=(x,z)=>cover(x,z,0)<12&&cover(x,z,1)<12&&cover(x,z,2)<60&&!lowDeck(x,z);
+const okPave=(x,z,r=.4)=>!inHome(x,z,.3)&&cover(x,z,0)<20&&cover(x,z,2)<120&&cover(x,z,1)<20&&!lowDeck(x,z)&&clearAt(x,z,r);
+function streetDetail(e,Z){if(e.top>1.2||e.int)return;const hw=e.hw,s0=e.ta+2.5,s1=e.L-e.tb-2.5,B=e.c===BLVD,fz=hw+1.15,big=e.c===MAIN||B;
   for(const d of[-1,1]){const at=(s,o)=>onEdge(e,s,d*(hw+o)),lane=onEdge(e,(s0+s1)/2)[3],face=q=>q[3]-d*PI/2;
     // edging: dark granite by the kerb, warning strip, a contrasting course by the buildings
-    const st=(o0,o1,m,c,sc,y=.021)=>d>0?strip(m,e,s0,s1,hw+o0,hw+o1,.15+y-.0,c,sc,7):strip(m,e,s0,s1,-hw-o1,-hw-o0,.15+y,c,sc,7);
+    const st=(o0,o1,m,c,sc,y=.021)=>d>0?strip(m,e,s0,s1,hw+o0,hw+o1,.15+y,c,sc,4,dry):strip(m,e,s0,s1,-hw-o1,-hw-o0,.15+y,c,sc,4,dry);
     st(.27,.62,'pvB',C(0x6d6664),3);if(Z<2||big)st(1.95,2.12,'pvB',C(0x8b7f78),3);st(3.7,4,'pvB',C([0x7d726c,0x8f8278,0xa88f74,0x97877a][Z]),3);
     // drains and covers in the gutter
-    each(e,s0+4,s1,21,.5,40+d,(s,r)=>{const q=at(s,-.42);if(inBC(q[0],q[1])&&cover(q[0],q[1],0)>200)mark(q[0],q[1],1.1,.9,q[3],4,.017)});
+    each(e,s0+4,s1,21,.5,40+d,(s,r)=>{const q=at(s,-.42),w=at(s,1.3);if(inBC(q[0],q[1])&&cover(q[0],q[1],0)>200&&cover(w[0],w[1],0)<40)mark(q[0],q[1],1.1,.9,q[3],4,.017)});
     each(e,s0,s1,big?16:12,1,42+d,(s,r)=>{const q=at(s,r.r(.9,3.4));if(inBC(q[0],q[1])&&okPave(q[0],q[1],.1))mark(q[0],q[1],r.r(.7,1),r.r(.7,1),q[3],r.pick([5,5,6]),.175)});
     // sand blown against the kerb, weeds in the joints
-    each(e,s0,s1,4.5/DEN,1,44+d,(s,r)=>{const o=r(),q=at(s,o<.6?-.5:.55);if(!inBC(q[0],q[1])||lowDeck(q[0],q[1]))return;if(o<.6){if(cover(q[0],q[1],0)>150)mark(q[0],q[1],1.5,r.r(2,4.6),q[3]+(d>0?0:PI),8,.018)}else if(o<.8)stamp('weeds',q[0],.14,q[1],q[3],r.r(.7,1.2));else mark(q[0],q[1],1.2,2,q[3]+(d>0?PI:0),13,.172)});
+    each(e,s0,s1,4.5/DEN,1,44+d,(s,r)=>{const o=r(),q=at(s,o<.6?-.5:.55);if(!inBC(q[0],q[1])||lowDeck(q[0],q[1]))return;if(o<.6){const w=at(s,1.3);if(cover(q[0],q[1],0)>150&&cover(w[0],w[1],0)<40)mark(q[0],q[1],1.5,r.r(2,4.6),q[3]+(d>0?0:PI),8,.018)}else if(o<.8)stamp('weeds',q[0],.14,q[1],q[3],r.r(.7,1.2));else mark(q[0],q[1],1.2,2,q[3]+(d>0?PI:0),13,.172)});
     // the small stuff underfoot
     each(e,s0,s1,1.15/DEN,1,46+d,(s,r)=>{const q=at(s,r.r(.3,4.5)),t=r(),a=r.r(0,TAU),k=r.r(.7,1.3);if(!inBC(q[0],q[1])||cover(q[0],q[1],0)>20||cover(q[0],q[1],1)>20)return;if(t<.24)mark(q[0],q[1],1.2*k,1.2*k,a,0,.174);else if(t<.4)mark(q[0],q[1],1.3,1.3,a,12,.173);else if(t<.5)mark(q[0],q[1],1.4*k,1.8*k,a,r.pick([2,3]),.173);else if(t<.57)mark(q[0],q[1],.8*k,.8*k,a,7,.175);else if(t<.63)mark(q[0],q[1],1.3*k,2.4*k,a,1,.176);else if(t<.7)mark(q[0],q[1],1.4,1.4,a,63,.173);else if(t<.76)mark(q[0],q[1],1.1,1.1,a,62,.173);else if(t<.83)mark(q[0],q[1],.9,1.1,a,28,.174);else if(t<.88)mark(q[0],q[1],1.1,1.1,a,27,.174);else if(t<.93)mark(q[0],q[1],1.2,1.6,a,11,.173);else mark(q[0],q[1],.9,2.6,q[3],15,.173)});
     // inlaid stars along the smarter streets
@@ -174,7 +175,7 @@ function streetDetail(e,Z){if(e.top>1.2)return;const hw=e.hw,s0=e.ta+2.5,s1=e.L-
   each(e,s0,s1,Math.max(1.6,34/hw)/DEN,1,60,(s,r)=>{const o=r.r(-hw+.8,hw-.8),q=onEdge(e,s,o),t=r();if(e.med>=1.2&&Math.abs(o)<e.med+.8||!inBC(q[0],q[1])||cover(q[0],q[1],0)<200)return;if(t<.22)mark(q[0],q[1],r.r(1,2.2),r.r(2,5),q[3],25,.0125);else if(t<.45)mark(q[0],q[1],1.6,r.r(4,8),q[3],2,.014);else if(t<.6)mark(q[0],q[1],2.2,2.4,r()*6,3,.014);else if(t<.75)mark(q[0],q[1],.4,r.r(6,9),q[3]+PI/2,26,.014);else if(t<.85)mark(q[0],q[1],1,4,q[3],15,.0145);else if(t<.93)mark(q[0],q[1],2,7,q[3],10,.014);else mark(q[0],q[1],1.6,1.6,r()*6,9,.0145)});
   if(e.c!==6)for(const d of e.one?[1]:[1,-1])each(e,s0+30,s1-20,95,.3,62+d,(s,r)=>{const q=onEdge(e,s,d*laneOff(e,0));if(inBC(q[0],q[1])&&cover(q[0],q[1],0)>200)mark(q[0],q[1],2.1,3.8,d>0?q[3]:q[3]+PI,r.pick([21,21,18,22]),.019)});
   if(e.c>=5&&s1-s0>90)each(e,s0+45,s1-35,120,.2,64,(s,r)=>{for(let o=-hw+1;o<hw-.9;o+=1){const q=onEdge(e,s,o);if(inBC(q[0],q[1])&&cover(q[0],q[1],0)>200)mark(q[0],q[1],1,.9,q[3]+PI/2,60,.03)}});
-  if(big)each(e,s0,s1,12,0,66,s=>{for(const d of[-1,1])for(let i=1;i<e.ln;i++){const q=onEdge(e,s,d*(e.med+3.5*i));if(inBC(q[0],q[1])&&q[2]<.05)stamp('cateye',q[0],.0,q[1],q[3])}});
+  if(big)each(e,s0,s1,12,0,66,s=>{for(const d of e.one?[1]:[-1,1])for(let i=1;i<e.ln;i++){const q=onEdge(e,s,e.one?(i-e.ln/2)*3.5:d*(e.med+3.5*i));if(inBC(q[0],q[1])&&q[2]<.05)stamp('cateye',q[0],.0,q[1],q[3])}});
   if(e.med>=1.2)each(e,e.ta+6,e.L-e.tb-6,(e.med>2?2:6)/DEN,.6,68,(s,r)=>{const q=onEdge(e,s,r.r(-e.med+.4,e.med-.4));if(inBC(q[0],q[1])&&!onDeckAny(e,q))r.chance(.7)?stamp('petunia',q[0],.2,q[1],r()*6,r.r(.8,1.3),C(r.pick([0xe05a94,0xf4efe6,0xd8402c,0xf0a03a,0x8a4ab0]))):stamp('rock',q[0],.2,q[1],r()*6,r.r(.4,.9))})}
 const face3=(x,y,z,w,h,rot,cell)=>face(x,y,z,w,h,rot,cell);
 const onDeckAny=(e,q)=>q[2]>.05;

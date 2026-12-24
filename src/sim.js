@@ -71,10 +71,10 @@ class Car{
       const d=this.d,m=this.m;if(this.flip){const k=Math.exp(-1.5*dt);this.vx*=k;this.vz*=k;this.w*=Math.exp(-1.1*dt);if(this.v>3&&Math.random()<dt*50)sparks(this.x+rr(-1,1),this.y+.2,this.z+rr(-1,1),2,5)}
       let thr=this.dead||this.flip?0:this.thr,hb=this.hb||(!this.role&&!this.free);const me=this.role==='player',beta=sp>4?Math.atan2(vr,sp):0;this.beta=beta;this.vf0=vf;this.wa+=vf*dt/.36*(hb?.4:1);
       if(me){ // five gears: a short lift and a nudge on each change, pops from the exhaust when revved out
-        const G5=[0,9.5,17.5,27,38,62],g=this.gear;this.rpm=damp(this.rpm,clamp(.16+.84*sp/G5[g]+(Math.abs(thr)&&sp<3?.25:0)+(this.skid>.3&&thr?.14:0),.14,1.04),14,dt);this.sh=Math.max(0,(this.sh||0)-dt);if(!this.sh){let n=g;if(sp>G5[g]*.97&&g<5)n++;else if(g>1&&sp<G5[g-1]*.72)n--;if(n!==g){this.gear=n;if(n>g){this.sh=.13;this.pv+=.32;Snd.shift(.6);if(this.d.P>25e4&&thr>.5){this.pop=.16;Snd.pop(.7)}}else{this.sh=.08;Snd.shift(.35)}}}if(this.sh>0&&thr>0)thr*=.35;if(this.pop>0)this.pop-=dt}
+        const G5=[0,10.5,19.5,30.5,43,70],g=this.gear;this.rpm=damp(this.rpm,clamp(.16+.84*sp/G5[g]+(Math.abs(thr)&&sp<3?.25:0)+(this.skid>.3&&thr?.14:0),.14,1.04),14,dt);this.sh=Math.max(0,(this.sh||0)-dt);if(!this.sh){let n=g;if(sp>G5[g]*.97&&g<5)n++;else if(g>1&&sp<G5[g-1]*.72)n--;if(n!==g){this.gear=n;if(n>g){this.sh=.13;this.pv+=.32;Snd.shift(.6);if(this.d.P>25e4&&thr>.5){this.pop=.16;Snd.pop(.7)}}else{this.sh=.08;Snd.shift(.35)}}}if(this.sh>0&&thr>0)thr*=.35;if(this.pop>0)this.pop-=dt}
       const max=me?.72/(1+Math.pow(sp/24,1.3)*.85):.62/(1+Math.pow(sp/17,1.35)*1.05);const cs=me&&Math.abs(beta)>.12&&vf>0?clamp(beta*.75,-.42,.42):0;this.steer+=clamp(clamp(this.st*max*(me?1.12:1)+cs,-.72,.72)-this.steer,-(me?9.5:3.4)*dt,(me?9.5:3.4)*dt);if(me&&hb&&sp>7&&Math.abs(this.st)>.3)this.w+=this.st*2.1*dt;
       let mu=d.mu*(slip?lerp(1,.62,slip):1)*(this.flip?.12:1)*(this.lost_.wheel?.7:1),F=0;if(this.lost_.wheel&&sp>3)this.steer+=.02*dt*60*.12;const braking=thr*vf<0&&sp>.6;
-      if(braking)F=thr*m*mu*8.2;else F=thr*Math.min(d.F,d.P/Math.max(4,sp))*(thr<0?.55:1)*(this.boost?1.75:1)*(slip?.8:1);
+      if(braking)F=thr*m*mu*8.2;else F=thr*Math.min(d.F*(me?1.18:1),d.P*(me?1.45:1)/Math.max(4,sp))*(thr<0?.55:1)*(this.boost?1.75:1)*(slip?.8:1);
       F-=vf*Math.abs(vf)*.42*(m/1400)+vf*m*(thr?.012:.05)+(slip?vf*m*.12:0);
       if(hb)F-=clamp(vf*m*4,-m*7,m*7);
       const lon=F*dt/m;this.vx+=c*lon;this.vz+=s*lon;this.ax=damp(this.ax,F/m,8,dt);
