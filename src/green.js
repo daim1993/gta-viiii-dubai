@@ -3,7 +3,7 @@
 // The leaf sheet has four pictures: 0 broadleaf spray, 1 mangrove spray, 2 shrub, 3 palm frond.
 const LCELL=k=>[(k%2)*.5+.004,.5-(k>>1)*.5+.004,.492];
 function greenMats(){const t=T.leaf=new THREE.Texture(PIC.leaf);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=MOBILE?2:8;t.needsUpdate=true;
-  const m=M.fol=new THREE.MeshStandardMaterial({vertexColors:true,map:t,alphaTest:.42,roughness:.58,side:THREE.DoubleSide,envMapIntensity:.6});m.defines={...m.defines,USE_CLOUD:''};
+  const m=M.fol=new THREE.MeshStandardMaterial({vertexColors:true,map:t,alphaTest:.42,roughness:.58,side:THREE.DoubleSide,envMapIntensity:.6});m.defines={...m.defines,USE_CLOUD:'',NO_SMART:''};
   m.onBeforeCompile=s=>{beamU(s);s.uniforms.uCl=U.cl;s.uniforms.uT=U.time;s.uniforms.uPl=U.pl;s.uniforms.uSunK=U.sunK;
     s.vertexShader='uniform float uT;varying vec3 vWq;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     #ifdef USE_INSTANCING

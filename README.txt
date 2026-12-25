@@ -29,7 +29,12 @@ PLANE          parked at the airstrip, north-east on the map. E to get in.
                E in the air opens your parachute. C switches the view.
                Phone: Power, Slow, stick to steer and climb, Drop, Out.
                The story belongs to Zayn: switch to him to start a chapter.
-CITY           Downtown Dubai, or the endless city: City on the start screen.
+CITY           the city, or the endless city: City on the start screen.
+TOLL           gates over the main highway (yellow dots on the map). Each pass takes a tenth of your money,
+               $50 at least, down to nothing. Three passes you cannot pay bring the police. Police cars and
+               ambulances pass free. The amounts are in src/life.js (TOLL).
+USE THINGS     E next to a bench to rest and heal, a drinks machine, fruit stall or snack bar to buy food,
+               a map board to open the map, a phone box to pay your stars away.
 AMBULANCE      when someone dies in the street an ambulance comes, loads the body and drives off. Traffic pulls over for it.
 
 HOME           yellow dot by the canal, or Phone > Home. Step on the green ring at the door to
@@ -52,11 +57,9 @@ STUNTS         drift, pass close, jump and smash things. Chain them for more mon
                A hard crash loses the chain.
 
 THE MAP
-About 15.6 by 12.9 km of Dubai: the Jumeirah coast to Al Khail Road, Al Quoz up to Bur Dubai,
-across the Creek to Deira, Garhoud and Festival City, and out to DXB airport with both
-runways, the terminals and planes coming and going. Traced by hand from known places, so
-streets and most buildings are approximate. The small airstrip is invented. A plane also waits
-on the north side of DXB. The city loads around you as you move.
+About 15.6 by 12.9 km, laid out from a real desert city: sea front, canal, creek, highways, metro and
+airport. Districts and roads have made-up names. Away from the centre it is traced by hand, so streets
+and most buildings are approximate. The city loads around you as you move.
 To use the real OpenStreetMap map instead (for example downtown_raw.json from Overpass):
   pip install shapely
   cd tools
@@ -67,8 +70,10 @@ Where to change things
   src/game.js     jobs, lives, police levels (HEAT; COP in sim.js sets how hard each star is), light and colour (LOOKS), camera height
   src/sim.js      car physics, crashes, weapons, police and traffic driving
   src/people.js   how people move, their size (PSC)
-  src/map.js      the Dubai map (made by tools/mkmap.py)
-  src/dubai.js    builds the Dubai city: roads, bridges, towers, traffic lanes
+  src/smart.js    dirt, dust and sand on every surface, and textures that never repeat
+  src/life.js     toll gates, seats, stalls, buses, indicators, birds, umbrellas
+  src/map.js      the city map (made by tools/mkmap.py)
+  src/dubai.js    builds the city: roads, bridges, towers, traffic lanes
   src/story.js    chapters, dialogue, characters
   src/tiles.js    loads the city in tiles, special buildings, metro, maps, view from the air
   src/airport.js  runways, stands, terminals, aircraft

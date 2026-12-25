@@ -95,7 +95,7 @@ const decal=(x,z,w,l,rot,cell,y=.02)=>{const c=Math.cos(rot),s=Math.sin(rot),hx=
 function ao(x0,z0,x1,z1,y=.165,w=2){const mx=(x0+x1)/2,mz=(z0+z1)/2;decal(mx,z0-w/2,x1-x0,w,PI/2,10,y);decal(mx,z1+w/2,x1-x0,w,-PI/2,10,y);decal(x0-w/2,mz,z1-z0,w,0,10,y);decal(x1+w/2,mz,z1-z0,w,PI,10,y)}
 function palm(x,z,r,y=.15){const s=r.r(.86,1.22),a=r.r(0,TAU);inst('palmTrunk',x,y,z,a,s);inst('palmTop',x,y,z,a,s);trunk(x,z,.28)}
 const roadKit=r=>{
-  const A=C(0x524b4e),AP=C(0x716a69),W=C(0xe9dccf),Y=C(0xe0a03a),GN=C(0x2cb038),CON=C(0xb79a8c);
+  const A=C(0x524b4e),AP=C(0x716a69),W=C(0xe9dccf),Y=C(0xe0a03a),GN=C(0x3f6b4c),CON=C(0xb79a8c);
   const seg=(ver,line,a,b,b0,b1)=>{ // a,b: start and end along the road; line: road record
     const L=line,P=(u,v)=>ver?[L.p+u,v]:[v,L.p+u],hd=ver?-PI/2:0;// heading of +u side traffic
     const rect=(u0,u1,v0,v1,y,col,m,sc)=>{for(let v=v0;v<v1-.01;v+=56){const w=Math.min(v+56,v1);const p=P(u0,v),q=P(u1,w);gb((p[0]+q[0])/2,(p[1]+q[1])/2,m).flat(Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[0],q[0]),Math.max(p[1],q[1]),y,col,sc)}};
@@ -126,7 +126,7 @@ const roadKit=r=>{
     for(let k=0;k<L.h*1.3;k++){const p=P(r.r(-H+1,H-1),r.r(a+4,b-4));if(L.b&&Math.abs(ver?p[0]-L.p:p[1]-L.p)<3)continue;const t=r();if(t<.2)decal(p[0],p[1],.8,.8,r.r(0,6),7);else if(t<.55)decal(p[0],p[1],r.r(1.5,4),r.r(2,6),r.r(0,6),8);else if(t<.72)decal(p[0],p[1],r.r(1.4,2.6),r.r(3,9),hd,9);else if(t<.9)decal(p[0],p[1],3,r.r(5,9),hd+r.r(-.3,.3),11);else decal(p[0],p[1],7,7,r.r(0,6),15)}
     for(const s of[-1,1])for(const u of(L.b?[4.25,7.75]:[1.95]))for(let v=a;v<b;v+=20)decal(...P(s*u,v+10),2.2,20,hd,14); // darkened wheel lanes
     for(const s of[-1,1])for(let v=a+15+(s>0?0:14);v<b-9;v+=29){if(r.chance(.06))continue;const p=P(s*(H+.9),v),rot=ver?(s>0?PI:0):(s>0?-PI/2:PI/2);prop('lamp',p[0],p[1],rot);LAMPS.push([p[0]+Math.cos(rot)*2.9,p[1]+Math.sin(rot)*2.9])}
-    if(L.b)for(const s of[-1,1])for(let v=a+10;v<b-8;v+=r.r(11,15)){const p=P(s*(H+2),v+4);rect(s*(H+2)-1,s*(H+2)+1,v+2.6,v+5.4,.17,C(0x5a2a20),'soil',5);palm(p[0],p[1],r);inst('bush',p[0]+.5,.15,p[1]+.6,0,.6)}
+    if(L.b)for(const s of[-1,1])for(let v=a+10;v<b-8;v+=r.r(11,15)){const p=P(s*(H+2),v+4);rect(s*(H+2)-1,s*(H+2)+1,v+2.6,v+5.4,.17,C(0x4a382c),'soil',5);palm(p[0],p[1],r);inst('bush',p[0]+.5,.15,p[1]+.6,0,.6)}
     else for(const s of[-1,1])for(let v=a+12;v<b-10;v+=r.r(10,19)){const p=P(s*(H+1.6),v);rect(s*(H+1.6)-.8,s*(H+1.6)+.8,v-.8,v+.8,.17,C(0x4a2a22),'soil',5);r.chance(CUR.D.tree)?palm(p[0],p[1],r):tree(p[0],p[1],r,CUR.D.hue>.8&&r.chance(.6)?'jaca':0)}
   };
   return seg};
@@ -136,7 +136,7 @@ function walls(x0,z0,x1,z1,y0,y1,col,k,shop){const m=gb((x0+x1)/2,(z0+z1)/2,'fac
   const E=[[x0,z1,x1,z1],[x1,z1,x1,z0],[x1,z0,x0,z0],[x0,z0,x0,z1]];for(const e of E){if(shop)f(gb((x0+x1)/2,(z0+z1)/2,'shop'),...e,y0,ys,1/14,1/4.2,0);f(m,...e,ys,y1,s,s,0)}}
 function parapet(x0,z0,x1,z1,y,col,h=.9,t=.35){const b=gb((x0+x1)/2,(z0+z1)/2,'solid'),c=tint(col,1.05);b.box((x0+x1)/2,y,z0+t/2,x1-x0,h,t,c);b.box((x0+x1)/2,y,z1-t/2,x1-x0,h,t,c);b.box(x0+t/2,y,(z0+z1)/2,t,h,z1-z0-2*t,c);b.box(x1-t/2,y,(z0+z1)/2,t,h,z1-z0-2*t,c)}
 function roofStuff(x0,z0,x1,z1,y,r,kind){const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,b=gb(cx,cz,'solid'),mt=gb(cx,cz,'metal');const px=()=>r.r(x0+1.8,x1-1.8),pz=()=>r.r(z0+1.8,z1-1.8);
-  const ac=(x,z,s)=>{const g=C(0xc9c6c4);b.box(x,y,z,2.4*s,1.3*s,1.7*s,g);mt.cyl(x-.5*s,y+1.3*s,z,.5*s,.5*s,.1,12,C(0x3c3a42));mt.cyl(x+.6*s,y+1.3*s,z,.5*s,.5*s,.1,12,C(0x3c3a42));};
+  const ac=(x,z,s)=>{const g=C(0xc9c6c4);b.box(x,y,z,2.4*s,1.3*s,1.7*s,g);mt.cyl(x-.5*s,y+1.3*s,z,.5*s,.5*s,.1,12,C(0x3c3a42));mt.cyl(x+.6*s,y+1.3*s,z,.5*s,.5*s,.1,12,C(0x3c3a42));for(const o of[-.5,.6]){const q=W(x+o*s,z);fanAt(q[0],y+1.3*s+.12,q[1],s*.95)}};
   if(kind==='none')return;if(w<6||d<6){ac(cx,cz,.8);return}
   if(kind==='lawn'){gb(cx,cz,'grass').flat(x0+1.2,z0+1.2,x1-1.2,z1-1.2,y+.06,C(0x5f7c36),8);b.box(cx,y+.06,cz,2,.4,.9,C(0xb0563a));for(let i=0;i<4;i++)inst('bush',px(),y,pz(),r.r(0,6),.8);return}
   if(kind==='terrace'){gb(cx,cz,'paver').flat(x0+.4,z0+.4,x1-.4,z1-.4,y+.05,C(0xad8a76),4);const cl=[0xf2ede4,0x36c0a0,0xf2ede4,0xe0643a];for(let i=0;i<w*d/22;i++){const x=px(),z=pz(),a=r.i(0,3)*PI/2,c=C(r.pick(cl));const t=r();if(t<.35){b.box(x,y,z,1.9,.4,.75,c,a);b.box(x-Math.cos(a)*.75,y+.4,z-Math.sin(a)*.75,.4,.3,.75,c,a)}else if(t<.6){b.box(x,y,z,2.2,.45,.9,c,a);b.box(x+Math.sin(a)*.4,y+.45,z-Math.cos(a)*.4,2.2,.4,.2,c,a);b.box(x-Math.sin(a)*1.3,y,z+Math.cos(a)*1.3,1.1,.35,.7,C(0x7a4a30),a)}else if(t<.75){b.cyl(x,y,z,.05,.05,2.3,5,C(0x444));b.cyl(x,y+2.1,z,1.5,.06,.55,8,c)}else inst(r.chance(.5)?'flower':'bush',x,y,z,0,.9)}return}
@@ -164,7 +164,7 @@ function house(x0,z0,x1,z1,r,face){ // lot with lawn, hip roof, drive, maybe a p
 function parking(x0,z0,x1,z1,r){const cx=(x0+x1)/2,cz=(z0+z1)/2;gb(cx,cz,'asphalt').flat(x0,z0,x1,z1,.165,C(0x54465a),13);const p=gb(cx,cz,'paint'),W=C(0xe9dccf);const alongX=x1-x0>=z1-z0;const L=alongX?[x0,x1]:[z0,z1],Q=alongX?[z0,z1]:[x0,x1];
   for(const[q,s]of[[Q[0],1],[Q[1],-1]])for(let v=L[0]+1.2;v<L[1]-1;v+=2.9){const a=[v-.05,v+.05],b=[Math.min(q+s*.3,q+s*5.2),Math.max(q+s*.3,q+s*5.2)];alongX?p.flat(a[0],b[0],a[1],b[1],.175,W,5):p.flat(b[0],a[0],b[1],a[1],.175,W,5);if(v+2.9<L[1]-1&&r.chance(.6)){const u=v+1.45,t=q+s*2.7;SLOTS.push(alongX?{x:u,z:t,h:s*PI/2+(r.chance(.3)?PI:0),s:r()*1e9|0}:{x:t,z:u,h:r.chance(.3)?0:PI,s:r()*1e9|0})}}
   for(let i=0;i<5;i++)decal(r.r(x0+2,x1-2),r.r(z0+2,z1-2),r.r(2,4),r.r(2,4),r.r(0,6),8,.18);markMap('lot',x0,z0,x1,z1)}
-function plaza(x0,z0,x1,z1,r){const cx=(x0+x1)/2,cz=(z0+z1)/2;gb(cx,cz,'paver').flat(x0,z0,x1,z1,.17,C(0xc49a82),4);const s=gb(cx,cz,'solid');const bed=(x,z,w,d)=>{s.box(x,.1,z,w,.45,d,C(0xc9a48e));gb(cx,cz,'soil').flat(x-w/2+.25,z-d/2+.25,x+w/2-.25,z+d/2-.25,.56,C(0x5a2a20),5);wall(x-w/2,z-d/2,x+w/2,z+d/2,.5);palm(x,z,r,.5);for(let i=0;i<w*d/2.5;i++)inst(r.chance(.45)?'flower':'bush',x+r.r(-w/2+.6,w/2-.6),.5,z+r.r(-d/2+.6,d/2-.6),0,r.r(.6,.9))};
+function plaza(x0,z0,x1,z1,r){const cx=(x0+x1)/2,cz=(z0+z1)/2;gb(cx,cz,'paver').flat(x0,z0,x1,z1,.17,C(0xc49a82),4);const s=gb(cx,cz,'solid');const bed=(x,z,w,d)=>{s.box(x,.1,z,w,.45,d,C(0xc9a48e));gb(cx,cz,'soil').flat(x-w/2+.25,z-d/2+.25,x+w/2-.25,z+d/2-.25,.56,C(0x4a382c),5);wall(x-w/2,z-d/2,x+w/2,z+d/2,.5);palm(x,z,r,.5);for(let i=0;i<w*d/2.5;i++)inst(r.chance(.45)?'flower':'bush',x+r.r(-w/2+.6,w/2-.6),.5,z+r.r(-d/2+.6,d/2-.6),0,r.r(.6,.9))};
   if(x1-x0>18&&z1-z0>18){s.cyl(cx,.1,cz,4.4,4.4,.6,28,C(0xe2c4ac));gb(cx,cz,'pool').cyl(cx,.5,cz,3.9,3.9,.25,28,C(0x1c98b0));s.cyl(cx,.5,cz,.9,.6,1.5,14,C(0xe2c4ac));trunk(cx,cz,4.4,.8);FOUNT.push([cx,2,cz])}
   for(const[a,b]of[[.2,.2],[.8,.2],[.2,.8],[.8,.8]])bed(lerp(x0,x1,a),lerp(z0,z1,b),4,2.6);
   for(let i=0;i<(x1-x0)*(z1-z0)/90;i++){const x=r.r(x0+2,x1-2),z=r.r(z0+2,z1-2);if(hyp(x-cx,z-cz)<7)continue;r.chance(.5)?prop('table',x,z,r.r(0,6),r.pick([0xe8482c,0x22a884,0xf2ede4,0xf0b030])):prop('bench',x,z,r.i(0,3)*PI/2)}}

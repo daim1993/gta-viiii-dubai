@@ -101,6 +101,21 @@ function carGeo(type,hex){const key=type+hex;if(_cg[key])return _cg[key];
   if(d.busroof){b.m=[.2,.5];b.box(-h*.35,H+.05,0,2.4,.3,1.7,C(0xd8d4cc));b.box(h*.35,H+.05,0,1.8,.25,1.5,C(0xd8d4cc));for(let i=0;i<6;i++)b.box(-h*.35-.9+i*.36,H+.36,0,.08,.02,1.4,TR);b.m=[.35,.24];b.box(0,.5,0,d.L*.96,.8,d.W+.02,C(0xece6da))}
   if(d.amb){const R=C(0xd8432b),mx=(x1+x2)/2;b.m=[.1,.4];b.box(mx-.1,.86,0,(x2-x1)*1.18,.3,d.W+.014,R);b.box(mx-.1,1.22,0,(x2-x1)*1.18,.07,d.W+.014,C(0x2458a6));b.box(mx-1,H+.075,0,1.25,.02,.36,R);b.box(mx-1,H+.076,0,.36,.02,1.25,R);b.box(h*1.01,.35,0,.1,.4,w*1.3,BK)}
   if(d.cop){b.m=[.3,.3];const mx=(x1+x2)/2;if(type==='police')b.box(mx-.05,.42,0,(x2-x1)*1.25,top(0)*.52,d.W+.012,C(0xeceae6));b.m=[.2,.5];b.box(mx+.1,H+.07,0,.34,.05,wr*1.7,BK);if(d.amb);else if(type==='swat'){b.box(mx-.9,H+.08,0,1,.12,1,TR);b.box(h*1.02,.35,0,.25,.75,d.W*.9,BK)}else{b.box(h*1.01,.35,0,.12,.45,w*1.1,BK);b.box(-h*.75,top(-.7)+.06,.3,.03,.02,.03,BK)}}
+  // the underside: floor pan with pressed ribs, sump, gearbox, shaft, axles, tank and exhaust, seen when the car rolls over
+  { const T=(q,k)=>C(q),F=boxy?C(0x232226):C(0x2a282b),ST=C(0x5e5a57),RU=C(0x6a4a38),EX=C(0x8d867c),IR=C(0x3c3a3c),y0=.24;
+    // a block hanging down from the floor: lower face and four sides
+    const ub=(xa,xb,za,zb,yt,yb,c)=>{const A=[xa,yb,za],B=[xb,yb,za],D=[xb,yb,zb],E=[xa,yb,zb],a=[xa,yt,za],e=[xb,yt,za],d=[xb,yt,zb],f=[xa,yt,zb];b.quad(A,B,D,E,c);b.quad(e,B,A,a,tint(c,.8));b.quad(f,E,D,d,tint(c,.8));b.quad(d,D,B,e,tint(c,.8));b.quad(a,A,E,f,tint(c,.8))};
+    b.m=[.1,.8];const lo=boxy&&(d.boxy)?[[-h,w*.93],[h,w*.93]]:S.map(s=>{const r=ring(s);return[s*h,r[12][2]]});
+    for(let i=0;i<lo.length-1;i++){const[p,q]=[lo[i],lo[i+1]];b.quad([p[0],y0,-p[1]],[q[0],y0,-q[1]],[q[0],y0,q[1]],[p[0],y0,p[1]],F)}
+    if(d.boxy){b.quad([-h*.32-d.L*.33,.84,-w],[-h*.32+d.L*.33,.84,-w],[-h*.32+d.L*.33,.84,w],[-h*.32-d.L*.33,.84,w],F)}
+    const ax=h*.62,tr=w-.2;b.m=[.2,.7];
+    for(const s of[1,-1]){ub(-ax+.55,ax-.55,s*w*.8-.05,s*w*.8+.05,y0,y0-.05,tint(P,.55));ub(-ax+.6,ax-.6,s*w*.32-.045,s*w*.32+.045,y0,y0-.05,IR);for(let i=0;i<5;i++){const x=lerp(-ax+.8,ax-.8,i/4);ub(x-.04,x+.04,Math.min(s*w*.38,s*w*.74),Math.max(s*w*.38,s*w*.74),y0,y0-.02,tint(F,1.35))}}
+    b.m=[.6,.5];ub(ax-.55,ax+.42,-.34,.34,y0,y0-.09,ST);ub(ax-.42,ax+.2,-.24,.24,y0-.09,y0-.13,tint(ST,.8));ub(ax-1.15,ax-.55,-.17,.17,y0,y0-.09,tint(ST,1.15));
+    ub(-ax+.2,ax-1.15,-.045,.045,y0-.01,y0-.07,IR);b.m=[.5,.7];
+    for(const s of[-1,1]){ub(s*ax-.055,s*ax+.055,-tr,tr,y0+.02,y0-.08,IR);for(const z of[-1,1]){ub(s*ax-.32,s*ax+.32,z*tr*.62-.04,z*tr*.62+.04,y0,y0-.06,RU);ub(s*ax-.09,s*ax+.09,z*tr*.78-.09,z*tr*.78+.09,y0,y0-.1,C(0x9b8a2f))}}
+    ub(-ax-.16,-ax+.16,-.17,.17,y0,y0-.13,IR);b.m=[.3,.6];if(h-ax>.9)ub(-h+.28,-ax-.3,-w*.5,w*.12,y0,y0-.08,C(0x161518));
+    b.m=[.85,.45];const ez=w*.24;ub(-ax+.3,ax-.6,ez-.035,ez+.035,y0,y0-.075,EX);ub(-.5,.25,ez-.12,ez+.12,y0,y0-.1,tint(EX,.85));ub(-h+.16,-ax-.25,w*.36,w*.62,y0,y0-.11,EX);ub(-ax-.25,-ax+.34,ez-.035,w*.42,y0,y0-.06,EX);for(const z of d.L>4.4?[w*.42,w*.56]:[w*.5])ub(-h-.03,-h+.18,z-.035,z+.035,y0-.02,y0-.08,C(0xc9c4ba));
+    b.m=[.35,.24]}
   const body=b.build();const t=new GB();for(const s of[1,-1])t.box(-h*.965,(d.boxy?.9:top(-.93)-.2),s*w*.66,.16,.16,.44,[1,1,1]);
   const hd=new GB();for(const s of[1,-1]){hd.box(h*.945,top(.93)-.155,s*w*.68,.25,.10,.34,[1,1,1])}const L={body,tail:t.build(),head:hd.build(),H:H,hw:w,hl:h};
   if(d.cop){const mx=(x1+x2)/2+.1;const k=s=>{const q=new GB();q.box(mx,H+.1,s*wr*.45,.3,.17,wr*.78,[1,1,1]);return q.build()};L.lr=k(-1);L.lb=k(1)}

@@ -1,10 +1,10 @@
 # GTAD VII
 
-Unofficial fan prototype: a top-down open-world driving and action game set in Dubai at golden hour. It runs in the browser and on Android.
+Unofficial fan prototype: a top-down open-world driving and action game set in a desert city at golden hour. It runs in the browser and on Android.
 
 Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. The code, city and characters are original, and no assets from their games are used.
 
-![A flyover in Downtown Dubai](screenshot.png)
+![A toll gate on the main highway](screenshot.png)
 
 ## Play
 
@@ -19,7 +19,7 @@ Controls and credits are in [README.txt](README.txt).
 
 ## Build
 
-- **Map:** `tools/mkmap.py --core downtown_raw.json` generates `src/map.js` from an OpenStreetMap export of Downtown Dubai, with a hand-traced city around it.
+- **Map:** `tools/mkmap.py --core downtown_raw.json` generates `src/map.js` from an OpenStreetMap export, with a hand-traced city around it.
 - **Android:** `KEYSTORE_PASS=... sh android/build.sh`. The signing key `android/lowsun.keystore` is not in this repository. Updates only install over the old app when signed with the same key.
 
 ## Map data
