@@ -18,7 +18,7 @@ const tint=(c,k)=>[c[0]*k,c[1]*k,c[2]*k];
 const keys={},pressed={};
 const mouse={x:0,y:0,down:false,wheel:0,used:false};
 const pad={on:false,mx:0,my:0,ax:0,ay:0,thr:0,brk:0,fire:false,hb:false,nitro:false};
-const touch={on:false,mx:0,my:0,fire:false,hb:false,nitro:false,aim:null};
+const touch={on:false,mx:0,my:0,st:false,ht:0,tap:0,sb:false,fire:false,hb:false,nitro:false,aim:null};
 addEventListener('keydown',e=>{if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();if(!e.repeat)pressed[e.code]=true;keys[e.code]=true});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouse.down=false});
