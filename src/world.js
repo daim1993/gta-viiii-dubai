@@ -93,8 +93,7 @@ const SPOTS={spray:{push(p){const w=W(p[0],p[1]);CUR.spray.push(w)}}};
 function prop(type,x,z,rot=0,col=null,y){const d=PROPS[type],ref=inst('p:'+type,x,y===undefined?.15:y,z,rot,1,col);const w=W(x,z),o={prop:type,x:w[0],z:w[1],r:d.r,h:d.h,m:d.m,rot:TH(x,z,rot),col,ref,y:y===undefined?.15:y};if(d.wide){o.box=0;o.wide=d.wide}addCol(o);return o}
 const decal=(x,z,w,l,rot,cell,y=.02)=>{const c=Math.cos(rot),s=Math.sin(rot),hx=l/2,hz=w/2,P=(a,b)=>[x+a*c-b*s,y,z+a*s+b*c],u0=(cell%4)/4+.004,u1=u0+.242,v1=1-(cell>>2)/4-.004,v0=v1-.242;gb(x,z,'decal').quad(P(-hx,-hz),P(-hx,hz),P(hx,hz),P(hx,-hz),[1,1,1],[u0,v0,u1,v0,u1,v1,u0,v1])};
 function ao(x0,z0,x1,z1,y=.165,w=2){const mx=(x0+x1)/2,mz=(z0+z1)/2;decal(mx,z0-w/2,x1-x0,w,PI/2,10,y);decal(mx,z1+w/2,x1-x0,w,-PI/2,10,y);decal(x0-w/2,mz,z1-z0,w,0,10,y);decal(x1+w/2,mz,z1-z0,w,PI,10,y)}
-function palm(x,z,r,y=.15){const s=r.r(.8,1.18),a=r.r(0,TAU);inst('palmTrunk',x,y,z,a,s);inst('palmTop',x,y,z,a,s);trunk(x,z,.28)}
-function tree(x,z,r,kind){const s=r.r(.7,1.15),a=r.r(0,TAU),k=kind||(r.chance(.12)?'jaca':'tree');inst('treeTrunk',x,.15,z,a,s);inst(k,x,.15,z,a,s);trunk(x,z,.28)}
+function palm(x,z,r,y=.15){const s=r.r(.86,1.22),a=r.r(0,TAU);inst('palmTrunk',x,y,z,a,s);inst('palmTop',x,y,z,a,s);trunk(x,z,.28)}
 const roadKit=r=>{
   const A=C(0x524b4e),AP=C(0x716a69),W=C(0xe9dccf),Y=C(0xe0a03a),GN=C(0x2cb038),CON=C(0xb79a8c);
   const seg=(ver,line,a,b,b0,b1)=>{ // a,b: start and end along the road; line: road record
@@ -286,7 +285,7 @@ function*finishCell(c){
   if(c.dsig&&c.dsig.length){const q=c.dsm=new THREE.InstancedMesh(_sg,_sm,c.dsig.length);c.dsig.forEach((l,n)=>{l.k=n;o.position.set(l.x-c.ox,6.8,l.z-c.oz);o.rotation.set(0,0,0);o.scale.set(1,1,1);o.updateMatrix();q.setMatrixAt(n,o.matrix);q.setColorAt(n,_sc.setRGB(9,.35,.2))});q.computeBoundingSphere();c.o.add(q)}
   if(c.B)BLOCKS.push(c.B);c.path=DUBAI?null:mapPaths(c);scene.add(c.o);c.o.updateMatrixWorld(true);c.o.traverse(m=>{m.matrixAutoUpdate=false});for(const b of BOATS)if(b.c===c)b.o.matrixAutoUpdate=true;c.ready=true;if(onCell)onCell(c)}
 function parkLot(x0,z0,x1,z1,r){gb(0,0,'grass').flat(x0,z0,x1,z1,.17,C(0x5a7c38),8);markGrass(x0,z0,x1,z1);for(let i=0;i<9;i++)r.chance(.4)?palm(r.r(x0+2,x1-2),r.r(z0+2,z1-2),r):tree(r.r(x0+2,x1-2),r.r(z0+2,z1-2),r);for(let i=0;i<14;i++)inst('flower',r.r(x0+1,x1-1),.15,r.r(z0+1,z1-1),0,r.r(.8,1.3))}
-const NOCAST=new Set(['asphalt','slab','paver','grass','soil','paint','decal','roof','pool','water']);
+const NOCAST=new Set(['wear','kerb','asphalt','slab','paver','grass','soil','paint','decal','roof','pool','water']);
 const IGEO={},SLOTH=new Map(),BLOCKS=[];let scene,onCell=null;const _o3=new THREE.Object3D(),_sc=new THREE.Color();let _pg,_sg,_sm;
 const JOBSQ=[];
 function want(i,j){const k=i*1e6+j;if(CELLS.has(k))return;const p=[Math.round(i*GAP),Math.round(j*GAP)],c={i,j,k,ox:p[0],oz:p[1],g:{},inst:{},cols:[],slots:[],lamps:[],bld:[],area:[],grass:[],spray:[],picks:[],o:new THREE.Group(),D:districtAt((i+.5)*GAP,(j+.5)*GAP)};c.o.position.set(c.ox,0,c.oz);CELLS.set(k,c);c.it=buildCell(c);JOBSQ.push(c)}

@@ -106,6 +106,17 @@ function buildMaterials(){
     vec3 w=texture2D(map,vMapUv*vec2(.42,.85)).rgb;float pl=max(seam(vMapUv.y*5.,.045),0.);vec3 wood=c*(w/vec3(.42,.26,.15))*(1.-.5*pl);
     vec2 q=vMapUv;float fw=max(fwidth(q.x),fwidth(q.y)),near=1.-smoothstep(.012,.05,fw);float sm=max(seam(q.x*.55,.006),seam(q.y*.9+.23,.009))*.22;float rv=(1.-smoothstep(.006,.014,length(vec2(fract(q.x*8.)-.5,abs(fract(q.y*.9+.23)-.5)*8.89-4.1)/8.)))*near*.25;
     float d=texture2D(uN,q*.11).r,e=texture2D(uN,vec2(q.x*.9,q.y*.06)).r;vec3 pt=c*(1.-sm-rv)*(1.-.14*smoothstep(.45,.85,d)-.10*smoothstep(.55,.9,e));diffuseColor.rgb=mix(mix(pt,wood,cW),c,cG);}`).replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(roughness+.12*texture2D(uN,vMapUv*.2).r,.66,cW),.05,cG);').replace('#include <metalnessmap_fragment>','float metalnessFactor=mix(metalness,.0,cW);')};M[cr].customProgramCacheKey=()=>cr}
+  // roads: traffic wears two paths into every lane, drips oil between them and drags dust along; one picture per lane, 16 m long
+  {const n=512,h=256,g=RNG(808),c=canv(n,h),x=c.getContext('2d'),im=x.createImageData(n,h),d=im.data,A=fbm(n,4,6,g),B=fbm(n,3,5,g),F=fbm(n,32,3,g);
+   for(let j=0;j<h;j++)for(let i=0;i<n;i++){const v=(j+.5)/h,sx=(j*2%n)*n+((i>>3)%n),st=A[sx]*.7+A[(j*2%n)*n+((i>>1)%n)]*.3,bl=B[(j*2%n)*n+i],e=(q,w)=>Math.exp(-((v-q)**2)/(2*w*w));let t=e(.24,.062)+e(.76,.062),o=e(.5,.075),k=e(0,.05)+e(1,.05);
+     // l: above zero pales the road, below zero darkens it
+     let l=t*(.30+.5*(st-.5))-o*(.52+.9*(bl-.5))+k*.12*(.4+bl)+(st-.5)*.8+(bl-.5)*.6+(F[(j*2%n)*n+i]-.5)*.5;const p=(j*n+i)*4,a=clamp(Math.abs(l)*.5,0,.36)*smooth(0,.09,Math.min(v,1-v));const u=l>0?[176,172,164]:[20,20,24];d[p]=u[0];d[p+1]=u[1];d[p+2]=u[2];d[p+3]=a*255}
+   x.putImageData(im,0,0);
+   // sealed cracks: glossy black lines wandering along the joints
+   const seal=(X,Y,a,L,w)=>{x.strokeStyle='rgba(12,12,14,.62)';x.lineWidth=w;x.beginPath();x.moveTo(X,Y);for(let i=0;i<L;i++){a+=g.r(-.35,.35);a*=.93;X+=Math.cos(a)*9;Y+=Math.sin(a)*9;x.lineTo(X,Y);if(g.chance(.06)){x.stroke();const b=a+g.pick([-1,1])*1.2;x.beginPath();x.moveTo(X,Y);x.lineTo(X+Math.cos(b)*22,Y+Math.sin(b)*22);x.stroke();x.beginPath();x.moveTo(X,Y)}}x.stroke()};seal(30,14,0,34,2.2);seal(260,236,0,20,1.8);
+   T.wear=tex(c);M.wear=new THREE.MeshStandardMaterial({map:T.wear,transparent:true,depthWrite:false,roughness:.62,polygonOffset:true,polygonOffsetFactor:-.6,polygonOffsetUnits:-1,vertexColors:true});M.wear.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','diffuseColor.a*=vColor.r;')}}
+  // kerbstones painted black and white, scuffed by tyres; one pair is 2 m
+  {const n=256,g=RNG(33),c=canv(n,64),x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#e9e5dc';x.fillRect(0,0,n,64);x.fillStyle='#232326';x.fillRect(0,0,n/2,64);for(let i=0;i<420;i++){x.fillStyle=g.pick(['rgba(120,114,106,.5)','rgba(150,142,130,.4)','rgba(40,38,38,.35)']);x.fillRect(g.r(0,n),g.r(0,64),g.r(1,9),g.r(1,4))}x.fillStyle='rgba(20,18,18,.8)';for(const q of[0,n/2])x.fillRect(q,0,3,64);T.kerb=tex(c);M.kerb=S({map:T.kerb,roughness:.8})}
   M.track=S({map:T.track,normalMap:T.trackN,normalScale:v2(1.1),roughness:.88});
   M.solid=S({roughness:.72});M.metal=S({roughness:.34,metalness:.7});M.gun=S({roughness:.42,metalness:.55});
   M.pool=S({roughness:.08,metalness:0,normalMap:T.softN,normalScale:v2(.25)});
@@ -124,16 +135,25 @@ function buildMaterials(){
   U.sunK={value:.6};
   // shallow water that drains onto the sand; depth arrives in the first texture coordinate
   M.water=new THREE.MeshStandardMaterial({color:0x0f5d73,roughness:.14,metalness:.05,normalMap:T.softN,transparent:true});
-  M.water.onBeforeCompile=s=>{s.uniforms.uT=U.time;s.uniforms.uN=U.noise;s.vertexShader='varying vec3 vWp;varying float vDp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;vDp=uv.x;');
-    s.fragmentShader='varying vec3 vWp;varying float vDp;uniform float uT;uniform sampler2D uN;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+  M.water.onBeforeCompile=s=>{s.uniforms.uT=U.time;s.uniforms.uN=U.noise;s.uniforms.uRk=U.rk;s.vertexShader='varying vec3 vWp;varying float vDp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;vDp=uv.x;');
+    s.fragmentShader='varying vec3 vWp;varying float vDp;uniform float uRk;uniform float uT;uniform sampler2D uN;\n'+s.fragmentShader.replace('#include <map_fragment>',`
     float n1=texture2D(uN,vWp.xz*.02+uT*.008).r,n2=texture2D(uN,vWp.zx*.055-uT*.012).r;float dep=vDp+.12*sin(uT*.7+n1*6.);float sh=clamp(dep*.6,0.,1.);
     diffuseColor.rgb=mix(vec3(.06,.4,.38),vec3(.008,.085,.15),smoothstep(0.,.95,sh));
+    {float k=uRk*smoothstep(-3400.,-2200.,vWp.z)*smoothstep(5500.,6300.,vWp.x)*(1.-smoothstep(300.,800.,vWp.z)),m=texture2D(uN,vWp.xz*.0045+.2).r*.6+texture2D(uN,vWp.zx*.017).r*.4;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.030,.085,.075),vec3(.13,.125,.075),smoothstep(.38,.70,m)),k*.88);}
     float f=smoothstep(.2,.0,abs(dep-.05-n2*.12))+.7*smoothstep(.1,0.,abs(fract(dep*.8-uT*.05)-.5+n1*.35-.17))*smoothstep(1.5,.2,dep)*step(0.,dep)*smoothstep(.35,.7,n2);
     f*=smoothstep(.25,.6,n2+.12);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.9,.86),clamp(f,0.,1.));diffuseColor.a=clamp(smoothstep(-.02,.5,dep)*.9+smoothstep(.6,1.8,dep)*.12+f,0.,1.);`).replace('#include <normal_fragment_maps>',`
     vec3 w1=texture2D(normalMap,vWp.xz*.035+uT*vec2(.012,.007)).xyz*2.-1.,w2=texture2D(normalMap,vWp.zx*.09-uT*vec2(.015,.02)).xyz*2.-1.;vec3 wn=normalize(vec3((w1.xy+w2.xy)*.5,1.));normal=normalize((viewMatrix*vec4(wn.x,wn.z,-wn.y,0.)).xyz);`)};
   // one material for every car: metalness and roughness come per vertex
   const Phys=MOBILE?S:o=>new THREE.MeshPhysicalMaterial({vertexColors:true,clearcoat:.9,clearcoatRoughness:.06,...o});
-  const car=m=>{m.onBeforeCompile=s=>{s.vertexShader='attribute vec2 mr;varying vec2 vMR;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMR=mr;');s.fragmentShader='varying vec2 vMR;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=vMR.y;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vMR.x;')};m.customProgramCacheKey=()=>'car';return m};
+  const car=m=>{m.onBeforeCompile=s=>{s.uniforms.uN=U.noise;s.uniforms.uSunC=U.sunC;s.vertexShader='attribute vec2 mr;varying vec2 vMR;varying vec3 vWk,vWn,vOp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMR=mr;vOp=position;vWk=(modelMatrix*vec4(position,1.)).xyz;vWn=mat3(modelMatrix)*normal;');
+    // glass shows sky, cloud and leaves gliding past; paint carries a softer copy, a film of dust and metal flake
+    s.fragmentShader='varying vec2 vMR;varying vec3 vWk,vWn,vOp;uniform sampler2D uN;uniform float uSunC;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+    {vec3 n=normalize(vWn),e=normalize(vWk-cameraPosition),r=reflect(e,n);float up=smoothstep(.05,.7,r.y),gl=step(vMR.y,.09)*step(vMR.x,.2);
+    vec2 q=vWk.xz*.016+r.xz*.16;float a=texture2D(uN,q).r,b=texture2D(uN,q*3.7+.3).r,c=texture2D(uN,q*11.+.7).r;float cl=smoothstep(.40,.72,a*.6+b*.4),lf=smoothstep(.50,.60,a*.45+c*.35+b*.2);
+    vec3 sky=mix(vec3(.30,.42,.58),vec3(.86,.88,.90),cl)*(1.-.72*lf);float fr=pow(1.-clamp(-dot(e,n),0.,1.),4.);
+    totalEmissiveRadiance+=sky*up*uSunC*mix((.045+.3*fr)*step(vMR.y,.3)*step(.05,vMR.y),.17+.4*fr,gl);}`).replace('#include <color_fragment>',`#include <color_fragment>
+    {float pn=step(.2,vMR.x)*step(vMR.y,.3),d=texture2D(uN,vOp.xz*.23+.1).r,d2=texture2D(uN,vOp.xz*1.3).r,s1=texture2D(uN,vec2(vOp.x*.12,vOp.z*2.1)).r;
+    diffuseColor.rgb*=1.-pn*(.16*smoothstep(.45,.8,d)+.07*(s1-.4));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.38,.32),pn*.10*smoothstep(.5,.85,d2));}`).replace('#include <roughnessmap_fragment>','float roughnessFactor=vMR.y;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vMR.x;')};m.customProgramCacheKey=()=>'car';return m};U.sunC={value:1};U.rk={value:0};
   M.car=car(Phys({envMapIntensity:1.7}));M.burnt=new THREE.MeshStandardMaterial({color:0x2a2322,roughness:.9,metalness:.25,map:T.soft,side:THREE.DoubleSide});
   M.tailOff=new THREE.MeshStandardMaterial({color:0x7a0a08,roughness:.3});M.tailOn=new THREE.MeshBasicMaterial({color:new THREE.Color(9,.5,.25)});M.tailDim=new THREE.MeshBasicMaterial({color:new THREE.Color(1.6,.08,.05)});
   M.red=new THREE.MeshBasicMaterial({color:new THREE.Color(14,.4,.4)});M.blue=new THREE.MeshBasicMaterial({color:new THREE.Color(.5,1.6,16)});M.offR=new THREE.MeshStandardMaterial({color:0x5a0d12,roughness:.2});M.offB=new THREE.MeshStandardMaterial({color:0x10204f,roughness:.2});

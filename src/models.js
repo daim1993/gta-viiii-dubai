@@ -83,6 +83,13 @@ function carGeo(type,hex){const key=type+hex;if(_cg[key])return _cg[key];
   if(!boxy){for(const s of[1,-1]){seam(x3+.1,s*w*.7,h*.88,s*w*.52);if(!d.bed)seam(x0-.06,s*w*.72,-h*.92,s*w*.66)}seam(h*.885,-w*.52,h*.885,w*.52)}
   b.box(h*.985,.34,0,.1,.24,w*1.2,BK);b.box(-h*.985,.32,0,.08,.2,w*1.4,BK);b.box(x3+.02,by(c3)+.015,0,.12,.03,wb*1.7,BK);
   b.m=[.1,.08];for(const s of[1,-1])b.box(h*.93,top(.93)-.17,s*w*.68,.26,.13,.42,C(0xf6f2e6));
+  // bright trim round the screens, wipers, bumpers, door handles, and a roof seam: small, but they are what makes a car read from above
+  if(!d.boxy){const CH=C(0xb9bcc0),RB=C(0x141416),old=type==='muscle'||type==='sedan'||type==='taxi',bar=(xa,ya,za,xb,yb,zb,w,c)=>{const dx=xb-xa,dz=zb-za,l=hyp(dx,dz)||1,nx=-dz/l*w,nz=dx/l*w;b.quad([xa-nx,ya,za-nz],[xb-nx,yb,zb-nz],[xb+nx,yb,zb+nz],[xa+nx,ya,za+nz],c);b.quad([xa+nx,ya,za+nz],[xb+nx,yb,zb+nz],[xb-nx,yb,zb-nz],[xa-nx,ya,za-nz],c)};
+    b.m=old?[1,.12]:[.1,.5];const tc=old?CH:RB;for(const[xb,yb,xt,k]of[[x3,by(c3)+.05,x2,1],[x0,by(c0)+.05,x1,-1]]){const g=boxy?.04:.17;for(let i=0;i<6;i++){const t=-1+i/3,u=t+1/3,X=v=>xb+k*g*(1-v*v)+k*.03;bar(X(t),yb,t*wb*.95,X(u),yb,u*wb*.95,.022,tc)}for(const q of[-1,1])bar(xb+k*.01,yb,q*wb*.94,xt+k*.02,H+.02,q*wr*.95,.02,tc)}
+    b.m=[0,.55];for(const q of[-.55,.12])bar(x3+.16,by(c3)+.075,q*wb,x3-.18,by(c3)+.27,(q+.42)*wb,.014,RB);
+    if(old){b.m=[1,.1];b.box(h*1.0,.42,0,.09,.13,w*1.86,CH);b.box(-h*1.0,.42,0,.09,.13,w*1.86,CH)}
+    b.m=[.6,.3];for(const s of[1,-1])for(const q of boxy?[.5,-.6]:[(x1+x2)/2-.28])b.box(q,top(0)*.84,s*w*.985,.2,.035,.04,old?CH:tint(P,.8));
+    if(!boxy&&!d.cop){b.m=[0,.6];for(const s of[1,-1])b.box((x1+x2)/2,H+.052,s*wr*.8,(x2-x1)*.92,.012,.018,tint(P,.35))}}
   if(d.stripe===1){b.m=[.2,.3];const sc=(hex===0xf3f0ea||hex===0xf2c018||hex===0xe58a1f)?BK:C(0xf0ece4);for(const s of[1,-1]){b.box((x3+h*.9)/2,top(.7)+.05,s*.24,h*.9-x3,.012,.26,sc);b.box((x1+x2)/2,H+.092,s*.24,x2-x1,.012,.26,sc)}}
   if(d.stripe===2){b.m=[.2,.3];b.box((x3+h*.9)/2,top(.65)+.05,0,h*.9-x3,.012,.7,C(0x39e06a));b.box((x1+x2)/2,H+.092,0,x2-x1,.012,.7,C(0x39e06a))}
   if(d.armed){b.m=[.7,.4];b.box(.1,H+.08,0,.5,.18,.4,TR);b.box(.65,H+.15,0,.9,.09,.09,BK)}
