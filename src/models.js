@@ -102,7 +102,7 @@ function carGeo(type,hex){const key=type+hex;if(_cg[key])return _cg[key];
   if(d.amb){const R=C(0xd8432b),mx=(x1+x2)/2;b.m=[.1,.4];b.box(mx-.1,.86,0,(x2-x1)*1.18,.3,d.W+.014,R);b.box(mx-.1,1.22,0,(x2-x1)*1.18,.07,d.W+.014,C(0x2458a6));b.box(mx-1,H+.075,0,1.25,.02,.36,R);b.box(mx-1,H+.076,0,.36,.02,1.25,R);b.box(h*1.01,.35,0,.1,.4,w*1.3,BK)}
   if(d.cop){b.m=[.3,.3];const mx=(x1+x2)/2;if(type==='police')b.box(mx-.05,.42,0,(x2-x1)*1.25,top(0)*.52,d.W+.012,C(0xeceae6));b.m=[.2,.5];b.box(mx+.1,H+.07,0,.34,.05,wr*1.7,BK);if(d.amb);else if(type==='swat'){b.box(mx-.9,H+.08,0,1,.12,1,TR);b.box(h*1.02,.35,0,.25,.75,d.W*.9,BK)}else{b.box(h*1.01,.35,0,.12,.45,w*1.1,BK);b.box(-h*.75,top(-.7)+.06,.3,.03,.02,.03,BK)}}
   const body=b.build();const t=new GB();for(const s of[1,-1])t.box(-h*.965,(d.boxy?.9:top(-.93)-.2),s*w*.66,.16,.16,.44,[1,1,1]);
-  const L={body,tail:t.build(),H:H,hw:w,hl:h};
+  const hd=new GB();for(const s of[1,-1]){hd.box(h*.945,top(.93)-.155,s*w*.68,.25,.10,.34,[1,1,1])}const L={body,tail:t.build(),head:hd.build(),H:H,hw:w,hl:h};
   if(d.cop){const mx=(x1+x2)/2+.1;const k=s=>{const q=new GB();q.box(mx,H+.1,s*wr*.45,.3,.17,wr*.78,[1,1,1]);return q.build()};L.lr=k(-1);L.lb=k(1)}
   return _cg[key]=L}
 

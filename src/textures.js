@@ -155,10 +155,11 @@ function buildMaterials(){
     {float pn=step(.2,vMR.x)*step(vMR.y,.3),d=texture2D(uN,vOp.xz*.23+.1).r,d2=texture2D(uN,vOp.xz*1.3).r,s1=texture2D(uN,vec2(vOp.x*.12,vOp.z*2.1)).r;
     diffuseColor.rgb*=1.-pn*(.16*smoothstep(.45,.8,d)+.07*(s1-.4));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.38,.32),pn*.10*smoothstep(.5,.85,d2));}`).replace('#include <roughnessmap_fragment>','float roughnessFactor=vMR.y;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vMR.x;')};m.customProgramCacheKey=()=>'car';return m};U.sunC={value:1};U.rk={value:0};
   M.car=car(Phys({envMapIntensity:1.7}));M.burnt=new THREE.MeshStandardMaterial({color:0x2a2322,roughness:.9,metalness:.25,map:T.soft,side:THREE.DoubleSide});
-  M.tailOff=new THREE.MeshStandardMaterial({color:0x7a0a08,roughness:.3});M.tailOn=new THREE.MeshBasicMaterial({color:new THREE.Color(9,.5,.25)});M.tailDim=new THREE.MeshBasicMaterial({color:new THREE.Color(1.6,.08,.05)});
+  M.tailOff=new THREE.MeshStandardMaterial({color:0x7a0a08,roughness:.3});M.tailOn=new THREE.MeshBasicMaterial({color:new THREE.Color(6,.22,.1)});M.tailDay=new THREE.MeshBasicMaterial({color:new THREE.Color(1.5,.07,.05)});M.headOn=new THREE.MeshBasicMaterial({color:new THREE.Color(9,8.4,7.4)});M.tailDim=new THREE.MeshBasicMaterial({color:new THREE.Color(1.6,.08,.05)});
   M.red=new THREE.MeshBasicMaterial({color:new THREE.Color(14,.4,.4)});M.blue=new THREE.MeshBasicMaterial({color:new THREE.Color(.5,1.6,16)});M.offR=new THREE.MeshStandardMaterial({color:0x5a0d12,roughness:.2});M.offB=new THREE.MeshStandardMaterial({color:0x10204f,roughness:.2});
   const add=o=>new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,...o});
-  M.cone=add({map:T.cone,color:new THREE.Color(1.1,.95,.7)});M.lamp=add({map:T.lamp,color:new THREE.Color(1.5,.85,.36)});
+  // street lamps brighten what is already there instead of laying a glow over it
+  M.lamp=add({map:T.lamp,color:new THREE.Color(1.5,.85,.36),premultipliedAlpha:true,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.DstColorFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});
   // drifting cloud shadows on everything the sun touches
   const LF=THREE.ShaderChunk.lights_fragment_begin,key='getDirectionalLightInfo( directionalLight, directLight );';if(LF.includes(key)&&!LF.includes('USE_CLOUD')){THREE.ShaderChunk.lights_fragment_begin=LF.replace(key,key+`
     #ifdef USE_CLOUD
@@ -177,6 +178,6 @@ function buildMaterials(){
       for(int i=0;i<22;i++){float r=sqrt((float(i)+.5)/22.)*w,a=float(i)*2.39996+ph;vec2 o=vec2(cos(a),sin(a))*r;s+=step(z+clamp(dot(gr,o),-.015,.015),textureLod(shadowMap,sc.xy+o,0.).r);}
       return mix(1.,s/22.,shadowIntensity);}
     `+c.slice(b);else console.error('soft shadows: chunk not found')}
-  for(const k in M){for(const m of[].concat(M[k])){if(!m.isMeshStandardMaterial)continue;m.defines={...m.defines,USE_CLOUD:''};const o=m.onBeforeCompile;m.onBeforeCompile=(s,g)=>{s.uniforms.uCl=U.cl;o.call(m,s,g)};if(!Object.prototype.hasOwnProperty.call(m,'customProgramCacheKey'))m.customProgramCacheKey=()=>'c_'+k}}
+  for(const k in M){for(const m of[].concat(M[k])){if(!m.isMeshStandardMaterial)continue;m.defines={...m.defines,USE_CLOUD:''};const o=m.onBeforeCompile;m.onBeforeCompile=(s,g)=>{beamU(s);s.uniforms.uCl=U.cl;o.call(m,s,g)};if(!Object.prototype.hasOwnProperty.call(m,'customProgramCacheKey'))m.customProgramCacheKey=()=>'c_'+k}}
   M.blob=new THREE.MeshBasicMaterial({map:T.glow,color:0,transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 }

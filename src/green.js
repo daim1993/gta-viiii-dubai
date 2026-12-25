@@ -4,7 +4,7 @@
 const LCELL=k=>[(k%2)*.5+.004,.5-(k>>1)*.5+.004,.492];
 function greenMats(){const t=T.leaf=new THREE.Texture(PIC.leaf);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=MOBILE?2:8;t.needsUpdate=true;
   const m=M.fol=new THREE.MeshStandardMaterial({vertexColors:true,map:t,alphaTest:.42,roughness:.58,side:THREE.DoubleSide,envMapIntensity:.6});m.defines={...m.defines,USE_CLOUD:''};
-  m.onBeforeCompile=s=>{s.uniforms.uCl=U.cl;s.uniforms.uT=U.time;s.uniforms.uPl=U.pl;s.uniforms.uSunK=U.sunK;
+  m.onBeforeCompile=s=>{beamU(s);s.uniforms.uCl=U.cl;s.uniforms.uT=U.time;s.uniforms.uPl=U.pl;s.uniforms.uSunK=U.sunK;
     s.vertexShader='uniform float uT;varying vec3 vWq;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     #ifdef USE_INSTANCING
     {float p=instanceMatrix[3].x*.13+instanceMatrix[3].z*.09,k=max(0.,position.y-1.)*.016;transformed.x+=(sin(uT*1.3+p)+.5*sin(uT*3.1+p*3.+position.z))*k;transformed.z+=cos(uT*1.1+p+position.x*.6)*k;}

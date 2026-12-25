@@ -78,6 +78,7 @@ Where to change things
   src/plane.js    flying
   src/wits.js     what people say and how they react (TALK sets how often)
   src/green.js    trees, palms, shrubs and the mangroves (crown, mangroves, rasAlKhor)
+  src/beams.js    headlights, tail lights and the police searchlight, with their shadows (night only)
   src/leads.js    Zayn and Layla, outfits (OUTFITS), colours (WC), switching
   src/service.js  ambulance and taxi
   src/ui.js       start screen
