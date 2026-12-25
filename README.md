@@ -25,3 +25,7 @@ Controls and credits are in [README.txt](README.txt).
 ## Map data
 
 Streets, buildings, water and parks of Downtown Dubai, Business Bay and the Dubai Canal are from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors. `src/map.js` is made available under the [Open Database License](https://opendatacommons.org/licenses/odbl/).
+
+## Textures, sounds and font
+
+Photo textures: Poly Haven (CC0). Recorded sounds: Kenney and OpenGameArt authors (CC0). Font: Archivo (SIL Open Font License).

@@ -10,10 +10,13 @@ DRIVE / WALK   W A S D or arrows      GET IN / OUT   E
 AIM / SHOOT    mouse, left click       MINE           X or right click
 HANDBRAKE      Space (roll on foot)    NITRO / SPRINT Shift
 NEXT GUN       Q (or 1 to 5)          RELOAD         R
-HORN           G
+HORN           G in a car
+SWITCH         Z changes between Zayn and Layla. Each has a place, car, guns, health and clothes. Not while the police are after you
+TAXI           G on foot, or Phone > Taxi, or the button on the map: takes you to your waypoint
+CLOTHES        Phone > Clothes: outfits, colours, prints, cap, hat, headphones, glasses, backpack. Saved for each of them
 MAP M (mouse wheel or + - zooms, click sets a route)   CAMERA C   TIME OF DAY T   RAIN Y   ZOOM mouse wheel
 WAYPOINT       open the map, click or tap a place. Tap it again, or Clear waypoint, to remove it. Drag to look around
-PHONE          Tab (jobs, car service, record, settings)
+PHONE          Tab (story, jobs, cars, home, switch, clothes, taxi, map, record, settings)
 DEPTH OF FIELD L (off, soft, strong), also in Pause and Phone > Settings
 PAUSE P   GRAPHICS O   SOUND N
 Gamepads and touch screens work too.
@@ -24,7 +27,9 @@ PLANE          parked at the airstrip, north-east on the map. E to get in.
                W throttle, S slow, A D turn, Space climb, Shift dive, click drops a bomb.
                E in the air opens your parachute. C switches the view.
                Phone: Power, Slow, stick to steer and climb, Drop, Out.
-CITY           Downtown Dubai, or the endless city: button on the start screen.
+               The story belongs to Zayn: switch to him to start a chapter.
+CITY           Downtown Dubai, or the endless city: City on the start screen.
+AMBULANCE      when someone dies in the street an ambulance comes, loads the body and drives off. Traffic pulls over for it.
 
 HOME           yellow dot by the canal, or Phone > Home. Step on the green ring at the door to
                heal and save, press E there to sleep. Park any car in the garage and it is
@@ -70,7 +75,12 @@ Where to change things
   src/home.js     home, garage, saving
   src/street.js   paving, ground marks and all street props. DEN sets how much there is
   src/plane.js    flying
-  src/wits.js     what people say and how they react
+  src/wits.js     what people say and how they react (TALK sets how often)
+  src/leads.js    Zayn and Layla, outfits (OUTFITS), colours (WC), switching
+  src/service.js  ambulance and taxi
+  src/ui.js       start screen
+  src/audio.js    all sound. EK gives each car its engine
+  src/photo.js    surface pictures
   src/bodies.js   body models and motion data
   src/models.js   car types, speed, grip and strength (CARS), plants, street furniture
   src/world.js    the endless city: SEED makes a different city, SHAPES are the building types, KINDS the districts
@@ -80,13 +90,19 @@ Where to change things
 ANDROID
 Copy GTAD-VII.apk to the phone, open it, and allow installs from that app when asked.
 Needs Android 7 or newer. Plays offline, in landscape.
-  Left thumb   point where you want to go
-  Fire         hold to shoot the nearest enemy, drag to aim yourself
+  Left side    put your thumb anywhere and push where you want to go
+  Aim          hold to shoot the nearest enemy, drag to aim yourself
+  Car          shows up near a car, boat or plane
+  Weapon       tap to change it; in a car it raises or folds the roof gun
+  Portrait     tap to switch character. Tap the small map to open the big one
 If it is slow or you want sharper graphics: Pause, then Graphics.
 android/ holds the app source and build script. Keep android/lowsun.keystore:
 updates only install over the old app when signed with the same key.
 
 CREDITS
+Brick, plaster, concrete, stone, terrazzo, tile and wood surfaces: Poly Haven (CC0).
+Recorded sounds: Kenney and OpenGameArt authors (CC0), from the game-sound-effects collection. Engines are generated.
+Lettering: Archivo by Omnibus-Type (SIL Open Font License).
 Streets, buildings, canal and parks of Downtown Dubai and Business Bay: map data (c) OpenStreetMap contributors,
 available under the Open Database License (openstreetmap.org/copyright). The rest of the city is traced by hand.
 Bodies, clothes and hair: MakeHuman (CC0), built with ara3d (MIT).

@@ -575,6 +575,80 @@ if CORE:
         seen|=c
         if len(c)>len(best): best=c
     n0=len(edges);edges=[e for e in edges if e['a'] in best];B=best;print('dead ends trimmed',cutn,'islands dropped',n0-len(edges))
+# ---- loose ends: join a lane that stops short to the road beside it, drop short stubs, leave a turning circle on the rest
+LOOP=[]
+def tie_ends():
+    global edges
+    W0=unary_union([w[1] for w in water]).buffer(6) if water else Polygon()
+    BK=[Polygon(b['poly']).buffer(1) for b in blds if 'poly' in b]
+    if runway: x,z=runway['x'],runway['z1'];BK+=[box(x-runway['w']/2-80,z-116,x-runway['w']/2-36,z-64),box(x-24,runway['z0']-20,x+24,z+16)]
+    BT_=STRtree(BK) if BK else None
+    def degs():
+        d={}
+        for e in edges: d.setdefault(e['a'],[]).append(e);d.setdefault(e['b'],[]).append(e)
+        return d
+    joined=dropped=0
+    for rnd_ in range(4):
+        dg=degs();LS=[LineString([q[:2] for q in e['p']]) for e in edges];T=STRtree(LS);split={};kill=set();new=[]
+        for n,l in dg.items():
+            if len(l)!=1: continue
+            e=l[0];w=e['w'];cl=w['cls']
+            if cl in('hwy','ramp') or w['one'] or id(e) in kill: continue
+            if w['lv']:
+                if e['L']<140: kill.add(id(e));dropped+=1
+                continue
+            P=nodes[n];o=e['p'][::-1] if e['a']==n else e['p'];b=o[max(0,len(o)-3)];q=math.dist(P[:2],b[:2]) or 1;d=((P[0]-b[0])/q,(P[1]-b[1])/q);E=Point(P[0],P[1]);best=None
+            for j in T.query(E.buffer(130)):
+                v=edges[j]
+                if v is e or v['w']['lv'] or v['w']['cls'] in('hwy','ramp') or id(v) in kill or id(v) in split: continue
+                g=LS[j];t=g.project(E);D0=g.distance(E)
+                for t in {t,min(g.length,t+D0*.6),max(0,t-D0*.6)}:
+                    if t<13: t=0;m=v['a']
+                    elif t>g.length-13: t=g.length;m=v['b']
+                    else: m=None
+                    q=g.interpolate(t);D=q.distance(E)
+                    if D<1 or D>130 or m==n: continue
+                    u=((q.x-P[0])/D,(q.y-P[1])/D);f=u[0]*d[0]+u[1]*d[1]
+                    if f<-.25 and D>14: continue
+                    if m is None:
+                        q2=g.interpolate(min(g.length,t+2));l2=math.dist((q.x,q.y),(q2.x,q2.y)) or 1
+                        if abs(u[0]*(q2.y-q.y)-u[1]*(q2.x-q.x))/l2<.45: continue
+                    elif any((( (z['p'][2 if len(z['p'])>2 else 1][0]-z['p'][0][0]) if z['a']==m else (z['p'][-min(3,len(z['p']))][0]-z['p'][-1][0]))*-u[0]+((z['p'][2 if len(z['p'])>2 else 1][1]-z['p'][0][1]) if z['a']==m else (z['p'][-min(3,len(z['p']))][1]-z['p'][-1][1]))*-u[1])/14>.9 for z in dg[m]): continue
+                    sc=D*(1.5-f*.5)*(1 if m is None or len(dg[m])<4 else 1.6)*(.8 if m is not None and len(dg[m])==1 else 1)
+                    if best and sc>=best[0]: continue
+                    s=LineString([(P[0],P[1]),(q.x,q.y)])
+                    if s.intersects(W0): continue
+                    if BT_ is not None and any(BK[k].intersects(s) for k in BT_.query(s)): continue
+                    bad=False
+                    for k in T.query(s.buffer(16)):
+                        z=edges[k]
+                        if z is e or z is v or m is not None and m in(z['a'],z['b']): continue
+                        if z['w']['lv'] and z['w']['cls']!='x': 
+                            if LS[k].distance(s)<z['w']['hw']+w['hw'] : bad=True;break
+                            continue
+                        if LS[k].distance(s)<z['w']['hw']+(w['hw']+2 if z['w']['cls'] in('hwy','ramp') else 1): bad=True;break
+                    if not bad: best=(sc,j,t,m,(q.x,q.y),D)
+            if best and best[5]<max(60,min(130,e['L']*1.1)):
+                _,j,t,m,q,D=best;v=edges[j]
+                if m is None:
+                    nodes.append([q[0],q[1]]);NLV.append({0});m=len(nodes)-1;split[id(v)]=(j,t,m)
+                k=max(1,round(D/9));new.append(dict(a=n,b=m,p=[[P[0]+(q[0]-P[0])*i/k,P[1]+(q[1]-P[1])*i/k] for i in range(k+1)],w=dict(w,cls='small' if cl=='svc' else cl,park=False,tie=1),L=D));joined+=1
+            elif e['L']<48: kill.add(id(e));dropped+=1
+        out=[]
+        for j,e in enumerate(edges):
+            if id(e) in kill: continue
+            if id(e) in split:
+                _,t,m=split[id(e)];g=LS[j]
+                for a,b,na,nb in((0,t,e['a'],m),(t,g.length,m,e['b'])):
+                    s=substring(g,a,b);k=max(1,round(s.length/9));p=[[*s.interpolate(i/k,normalized=True).coords[0]] for i in range(k+1)];p[0]=nodes[na][:2];p[-1]=nodes[nb][:2];out.append(dict(a=na,b=nb,p=p,w=e['w'],L=s.length))
+            else: out.append(e)
+        edges=out+new
+        if not new and not kill: break
+    left=0
+    for n,l in degs().items():
+        if len(l)==1 and l[0]['w']['cls'] not in('hwy','ramp') and not l[0]['w']['one'] and not l[0]['w']['lv']: LOOP.append(n);left+=1
+    print('loose ends joined',joined,'stubs dropped',dropped,'turning circles',left)
+if CORE: tie_ends()
 # ---- heights: decks at 6.6 m per level, ramps fall away along the road
 H=[0]*len(nodes);pq=[]
 for e in edges:
@@ -641,6 +715,8 @@ for e in edges:
         else:
             if len(run)>1: gl.append(LineString(run).buffer(e['w']['hw'],cap_style=2 if e['w']['cls']=='hwy' else 1))
             run=[]
+for n in LOOP:
+    if H[n]<.5: gl.append(Point(nodes[n][:2]).buffer(9.5))
 ro=unary_union(gl).buffer(3).buffer(-6).buffer(3)
 wet=unary_union([w[1] for w in water]) if water else Polygon()
 decks=unary_union([LineString([q[:2] for q in e['p']]).buffer(e['w']['hw']) for e in edges if max(q[2] for q in e['p'])>.5] or [Polygon()])
@@ -756,6 +832,17 @@ if not real: # fill the middles of the blocks
                 if PT.intersects(pb) or PK.intersects(p) or hits(pb) or p.area<90: continue
                 put(p);out.append(dict(n='',p=ring(p),h=round(hh*.75,1),s=st if st is not None else R.choice([4,5,6,8]),k=kd or 'box'));break
     print('infill',len(out)-n0)
+# nothing stands in the way of the metro, and no two buildings share the same ground
+_mb=unary_union([LineString(l).buffer(7) for l in metro]);_P=[Polygon(list(zip(o['p'][::2],o['p'][1::2]))).buffer(0) for o in out];_T=STRtree(_P);_k=set()
+for i in _T.query(_mb):
+    if _P[i].intersects(_mb) and out[i]['k'] not in('home','burj','mall'): _k.add(int(i))
+nm_=len(_k)
+for i,p in enumerate(_P):
+    if i in _k: continue
+    for j in _T.query(p):
+        if j<=i or j in _k: continue
+        if p.intersection(_P[j]).area>max(3,.04*min(p.area,_P[j].area)): _k.add(int(j) if p.area>=_P[j].area else i)
+out=[o for i,o in enumerate(out) if i not in _k];print('cleared for the metro',nm_,'overlapping',len(_k)-nm_)
 print('buildings done',len(out),flush=True)
 bl=unary_union([Polygon(list(zip(o['p'][::2],o['p'][1::2]))) for o in out])
 blb=bl.buffer(3);park=park.difference(blb).union(ISL.difference(bl))

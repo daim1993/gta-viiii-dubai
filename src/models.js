@@ -24,6 +24,8 @@ class GB{
     { const i=R>>1,j=N>>1,a=rings[i][j],u=rings[i+1<R?i+1:i-1][j],v=rings[i][j+1<N?j+1:j-1];const sgn=(i+1<R?1:-1)*(j+1<N?1:-1);const ny=((u[2]-a[2])*(v[0]-a[0])-(u[0]-a[0])*(v[2]-a[2]))*sgn;fl=ny>=0?1:-1}
     for(let i=0;i<R;i++)for(let j=0;j<N;j++){const p=rings[i][j],a=rings[Math.max(i-1,0)][j],c=rings[Math.min(i+1,R-1)][j],d=rings[i][Math.max(j-1,0)],e=rings[i][Math.min(j+1,N-1)];const ux=c[0]-a[0],uy=c[1]-a[1],uz=c[2]-a[2],vx=e[0]-d[0],vy=e[1]-d[1],vz=e[2]-d[2];let nx=(uy*vz-uz*vy)*fl,ny=(uz*vx-ux*vz)*fl,nz=(ux*vy-uy*vx)*fl;let l=hyp(nx,ny,nz);if(l<1e-7){ny=1;l=1}this.v(p[0],p[1],p[2],nx/l,ny/l,nz/l,0,0,col)}
     for(let i=0;i<R-1;i++)for(let j=0;j<N-1;j++){const q=b+i*N+j,r=q+N;fl>0?this.i.push(q,r,r+1,q,r+1,q+1):this.i.push(q,r+1,r,q,q+1,r+1)}}
+  // texture coordinates in metres, taken from the side each point faces
+  metres(){for(let i=0,j=0;i<this.p.length;i+=3,j+=2){const nx=Math.abs(this.n[i]),ny=Math.abs(this.n[i+1]),nz=Math.abs(this.n[i+2]);if(ny>=nx&&ny>=nz){this.u[j]=this.p[i];this.u[j+1]=this.p[i+2]}else if(nz>=nx){this.u[j]=this.p[i];this.u[j+1]=this.p[i+1]}else{this.u[j]=this.p[i+2];this.u[j+1]=this.p[i+1]}}return this}
   build(){const g=new THREE.BufferGeometry(),f=(a,k)=>new THREE.BufferAttribute(new Float32Array(a),k);g.setAttribute('position',f(this.p,3));g.setAttribute('normal',f(this.n,3));g.setAttribute('uv',f(this.u,2));g.setAttribute('color',f(this.c,3));if(this.mr)g.setAttribute('mr',f(this.mr,2));g.setIndex(this.p.length/3>65535?new THREE.BufferAttribute(new Uint32Array(this.i),1):new THREE.BufferAttribute(new Uint16Array(this.i),1));return g}
 }
 // ---------- cars ----------
@@ -40,6 +42,7 @@ const CARS={
   truck:{L:8,W:2.45,m:5200,P:220e3,F:22000,mu:1.05,hp:260,top:[[-1,.9],[.45,.95],[.96,1.3],[1,.8]],cab:[.48,.52,.86,.96,2.5],boxy:1,cols:[0xe8e4dc,0xc23a22,0x2e5e8a,0xd8a23a]},
   bus:{L:11,W:2.6,m:9000,P:240e3,F:30000,mu:1.05,hp:380,top:[[-1,1.2],[-.99,1.4],[.98,1.4],[1,1]],cab:[-.985,-.97,.95,.985,3],busroof:1,cols:[0xe2572b,0xe8e4dc]},
   police:{L:4.95,W:2,m:1750,P:270e3,F:15500,mu:1.7,hp:150,top:[[-1,.65],[-.93,.95],[-.6,1],[.4,.97],[.88,.84],[1,.58]],cab:[-.72,-.36,.12,.48,1.5],cop:1,cols:[0x0d0e13]},
+  ambulance:{L:6.1,W:2.2,m:2900,P:210e3,F:16000,mu:1.35,hp:220,top:[[-1,1.1],[-.98,1.35],[.55,1.32],[.9,1.12],[1,.65]],cab:[-.98,-.95,.5,.78,2.55],cop:1,amb:1,cols:[0xf4f5f2]},
   swat:{L:6,W:2.35,m:4200,P:420e3,F:30000,mu:1.45,hp:420,top:[[-1,1.2],[-.98,1.4],[.45,1.4],[.92,1.25],[1,.7]],cab:[-.97,-.93,.3,.5,2.5],cop:1,cols:[0x15171c]},
   rival:{L:4.95,W:2.02,m:1650,P:300e3,F:15500,mu:1.6,hp:130,top:[[-1,.68],[-.95,.96],[-.5,1],[.3,.98],[.9,.88],[1,.6]],cab:[-.62,-.3,.02,.3,1.36],stripe:2,armed:1,cols:[0x5d1a86]},
 };
@@ -48,7 +51,7 @@ function carGeo(type,hex){const key=type+hex;if(_cg[key])return _cg[key];
   const d=CARS[type],b=new GB(true),h=d.L/2,w=d.W/2,P=C(hex),GL=C(0x11141d),BK=C(0x0c0c10),TR=C(0x1c1c22);
   const top=s=>{const a=d.top;for(let i=0;i<a.length-1;i++)if(s<=a[i+1][0])return lerp(a[i][1],a[i+1][1],clamp((s-a[i][0])/(a[i+1][0]-a[i][0])));return a[a.length-1][1]};
   const plan=(s,p=5)=>Math.pow(Math.max(0,1-Math.pow(Math.abs(s),p*1.6)),1/p);
-  const boxy=d.boxy||d.busroof||type==='van'||type==='swat';
+  const boxy=d.boxy||d.busroof||d.amb||type==='van'||type==='swat';
   b.m=[.35,.24];
   const S=[-1,-.985,-.95,-.89,-.8,-.68,-.55,-.4,-.25,-.1,.05,.2,.35,.5,.62,.73,.82,.9,.955,.985,1];
   const ring=s=>{const k=lerp(boxy?.9:.74,1,plan(s)),W=w*k,t=top(s),x=s*h,c=.035;return[[x,.24,-W*.93],[x,.4,-W],[x,t*.68,-W],[x,t*.92,-W*.965],[x,t,-W*.86],[x,t+c,-W*.45],[x,t+c*1.4,0],[x,t+c,W*.45],[x,t,W*.86],[x,t*.92,W*.965],[x,t*.68,W],[x,.4,W],[x,.24,W*.93]]};
@@ -89,7 +92,8 @@ function carGeo(type,hex){const key=type+hex;if(_cg[key])return _cg[key];
   if(d.taxi){b.m=[0,.4];b.box((x1+x2)/2,H+.07,0,.28,.2,.9,C(0xfff3d0));b.box((x3+h*.85)/2,top(.7)+.05,0,.5,.012,w*1.5,BK)}
   if(d.boxy){b.m=[.05,.55];b.box(-h*.32,.85,0,d.L*.66,2.35,d.W,C(0xe6e1d8));b.m=[.2,.5];for(let i=0;i<8;i++)b.box(-h*.32-d.L*.3+i*d.L*.086,3.2,0,.05,.03,d.W*.96,C(0xbdb8b0));b.box(-h*.32,1.6,0,d.L*.5,.7,d.W+.03,P)}
   if(d.busroof){b.m=[.2,.5];b.box(-h*.35,H+.05,0,2.4,.3,1.7,C(0xd8d4cc));b.box(h*.35,H+.05,0,1.8,.25,1.5,C(0xd8d4cc));for(let i=0;i<6;i++)b.box(-h*.35-.9+i*.36,H+.36,0,.08,.02,1.4,TR);b.m=[.35,.24];b.box(0,.5,0,d.L*.96,.8,d.W+.02,C(0xece6da))}
-  if(d.cop){b.m=[.3,.3];const mx=(x1+x2)/2;if(type==='police')b.box(mx-.05,.42,0,(x2-x1)*1.25,top(0)*.52,d.W+.012,C(0xeceae6));b.m=[.2,.5];b.box(mx+.1,H+.07,0,.34,.05,wr*1.7,BK);if(type==='swat'){b.box(mx-.9,H+.08,0,1,.12,1,TR);b.box(h*1.02,.35,0,.25,.75,d.W*.9,BK)}else{b.box(h*1.01,.35,0,.12,.45,w*1.1,BK);b.box(-h*.75,top(-.7)+.06,.3,.03,.02,.03,BK)}}
+  if(d.amb){const R=C(0xd8432b),mx=(x1+x2)/2;b.m=[.1,.4];b.box(mx-.1,.86,0,(x2-x1)*1.18,.3,d.W+.014,R);b.box(mx-.1,1.22,0,(x2-x1)*1.18,.07,d.W+.014,C(0x2458a6));b.box(mx-1,H+.075,0,1.25,.02,.36,R);b.box(mx-1,H+.076,0,.36,.02,1.25,R);b.box(h*1.01,.35,0,.1,.4,w*1.3,BK)}
+  if(d.cop){b.m=[.3,.3];const mx=(x1+x2)/2;if(type==='police')b.box(mx-.05,.42,0,(x2-x1)*1.25,top(0)*.52,d.W+.012,C(0xeceae6));b.m=[.2,.5];b.box(mx+.1,H+.07,0,.34,.05,wr*1.7,BK);if(d.amb);else if(type==='swat'){b.box(mx-.9,H+.08,0,1,.12,1,TR);b.box(h*1.02,.35,0,.25,.75,d.W*.9,BK)}else{b.box(h*1.01,.35,0,.12,.45,w*1.1,BK);b.box(-h*.75,top(-.7)+.06,.3,.03,.02,.03,BK)}}
   const body=b.build();const t=new GB();for(const s of[1,-1])t.box(-h*.965,(d.boxy?.9:top(-.93)-.2),s*w*.66,.16,.16,.44,[1,1,1]);
   const L={body,tail:t.build(),H:H,hw:w,hl:h};
   if(d.cop){const mx=(x1+x2)/2+.1;const k=s=>{const q=new GB();q.box(mx,H+.1,s*wr*.45,.3,.17,wr*.78,[1,1,1]);return q.build()};L.lr=k(-1);L.lb=k(1)}

@@ -13,7 +13,9 @@ function buildJets(){const S=(k,L,sp,R)=>{const b=new GB();b.mat='solid';const w
     for(const s of[1,-1]){const q=[[-L*.36,R*2.2,s*.18],[-L*.475,R*2.2,s*.18],[-L*.51,R*5,s*.08],[-L*.455,R*5,s*.08]];s>0?b.quad(q[1],q[0],q[3],q[2],W):b.quad(q[0],q[1],q[2],q[3],W)}b.quad([-L*.455,R*5,.08],[-L*.455,R*5,-.08],[-L*.51,R*5,-.08],[-L*.51,R*5,.08],W);b.quad([-L*.36,R*2.2,.18],[-L*.36,R*2.2,-.18],[-L*.455,R*5,-.08],[-L*.455,R*5,.08],W);
     for(const s of[1,-1])for(const[x,z]of L>50?[[.09,.17],[-.015,.31]]:[[.07,.18]]){const X=L*x+R*.6,Z=sp*z*s,Y=R*.62;b.hcyl(X,Y,Z,R*.48,R*1.6,14,W,'x');b.hcyl(X+R*.82,Y,Z,R*.38,.08,14,dk,'x');b.hcyl(X-R*1,Y,Z,R*.3,R*.5,12,C(0x6a6e74),'x');b.box(X-R*.3,Y+R*.4,Z,R*1.1,R*.35,.24,g)}
     b.box(L*.455,R*1.78,0,R*.5,R*.3,R*1.1,dk);for(const s of[1,-1]){b.box(L*.02,R*1.72,s*R*.99,L*.62,.26,.05,dk);if(L>50)b.box(L*.06,R*2.12,s*R*.86,L*.5,.24,.06,dk)}b.box(L*.13,R*2.59,0,L*.2,.03,R*.5,W);
-    for(const[x,z]of[[L*.39,0],[-L*.03,R*1.3],[-L*.03,-R*1.3]]){b.box(x,.3,z,.22,R*.9,.22,g);for(const s of[-.3,.3])b.hcyl(x,.5,z+s,.5,.3,12,dk)}SP[k]=b};
+    for(const[x,z]of[[L*.39,0],[-L*.03,R*1.3],[-L*.03,-R*1.3]]){b.box(x,.3,z,.22,R*.9,.22,g);for(const s of[-.3,.3])b.hcyl(x,.5,z+s,.5,.3,12,dk)}
+    // cabin windows one by one, doors, and the wing's moving parts
+    for(const s of[1,-1]){for(const x of[L*.36,L*.12,-L*.2])b.box(x,R*1.35,s*R*1.005,.95,R*.62,.03,C(0xd9dce0));for(let i=0;i<5;i++){const z=lerp(R*1.6,sp*.4,i/4),x=lerp(-L*.12,-L*.165,i/4);b.box(x,lerp(R*1.02,R*1.62,i/4)+.32,z*s,.05,.05,sp*.075,C(0x5a6066))}}b.metres();b.mat='craft';SP[k]=b};
   S('jet',62,60,2.9);S('jetS',38,35,1.95);
   const Q=(k,f)=>{const b=new GB();f(b);b.mat='solid';SP[k]=b},GR=C(0x8d8f94),DK=C(0x26272c),WH=C(0xf0ece2),YL=C(0xe8b82a);
   Q('tug',b=>{b.box(0,.4,0,3.6,.8,2,YL);b.box(-.9,1.2,0,1.3,.9,1.6,C(0x26323c));b.box(-.9,2.1,0,1.4,.08,1.7,YL);for(const x of[-1.1,1.1])for(const z of[-.95,.95])b.hcyl(x,.4,z,.4,.3,12,DK)});
@@ -58,7 +60,7 @@ const L2=k=>k==='jet'?30:18;
 const onTarmac=(a,b)=>AIR.rw.some(r=>a>r[0]-60&&a<r[1]+60&&Math.abs(b-r[2])<34)||[-175,192,575].some(q=>Math.abs(b-q)<13&&a>60&&a<3900)||a>380&&a<3700&&b>575&&b<1050||a>500&&a<3700&&b<-175&&b>-395;
 // ---- aircraft coming and going
 let JETS=null;function stepJets(dt){if(!AIR)return;const c=AF.at(1900,200),D=hyp(c[0]-pl.x,c[1]-pl.z),fly=flying();if(D>(fly?6500:3400)){if(JETS)for(const j of JETS)j.o.visible=false;return}
-  if(!JETS){JETS=[0,1,2].map(i=>{const b=SP.jet,g=b.build(),col=g.attributes.color,t=C(LIVERY[i]);for(let k=0;k<col.count;k++)if(col.getX(k)>.985&&col.getY(k)>.985&&col.getZ(k)>.985)col.setXYZ(k,t[0],t[1],t[2]);const o=new THREE.Mesh(g,M.solid);o.castShadow=true;o.rotation.order='YXZ';o.frustumCulled=false;scene.add(o);return{o,i,ph:i*31}})}
+  if(!JETS){JETS=[0,1,2].map(i=>{const b=SP.jet,g=b.build(),col=g.attributes.color,t=C(LIVERY[i]);for(let k=0;k<col.count;k++)if(col.getX(k)>.985&&col.getY(k)>.985&&col.getZ(k)>.985)col.setXYZ(k,t[0],t[1],t[2]);const o=new THREE.Mesh(g,M.craft);o.castShadow=true;o.rotation.order='YXZ';o.frustumCulled=false;scene.add(o);return{o,i,ph:i*31}})}
   for(const j of JETS){const T=93,t=(time+j.ph)%T,rw=AIR.rw[j.i%2],land=j.i%2===0;let a,y,p=0,v;if(land){if(t<26){v=74;a=rw[0]+380-(26-t)*74;y=(26-t)*74*.056;p=.07*smooth(0,1,1-Math.abs(t-25)/4)}else if(t<52){const s=t-26;a=rw[0]+380+74*s-74*s*s/56;y=0}else{a=99999;y=0}}
     else{if(t<8){a=rw[0]+60;y=0}else if(t<36){const s=t-8;a=rw[0]+60+s*s*1.45;y=0;p=.13*smooth(25,28,s)}else if(t<70){const s=t-36;a=rw[0]+60+28*28*1.45+s*82;y=s*7+s*s*.12;p=.2}else{a=99999;y=0}}
     const e=AF.at(a,rw[2]);j.o.visible=a<9e4&&(fly||y<cam.y*.45);j.o.position.set(e[0],.15+y,e[1]);j.o.rotation.set(0,-AF.a,p);if(j.o.visible&&!fly&&hyp(e[0]-pl.x,e[1]-pl.z)<260&&(!j.sn||time-j.sn>.45)){j.sn=time;Snd.burst(260,1.1,.5*ears(e[0],e[1],260),'lowpass',.8,120)}

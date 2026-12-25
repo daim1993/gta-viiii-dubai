@@ -1,6 +1,6 @@
 'use strict';
 // ---------- the story: eight chapters in Downtown Dubai ----------
-const CAST={z:['Zayn','hero'],n:['Nadia','c1'],f:['Faris','c2'],l:['Layla','c9'],r:['Roth','c5'],s:['Sami','c12'],c:['Unknown caller','robber']};
+const CAST={z:['Zayn','hero'],n:['Nadia','c1'],f:['Faris','c2'],l:['Layla','c10'],r:['Roth','c5'],s:['Sami','c12'],c:['Unknown caller','robber']};
 const FACE={};
 const Dlg={q:[],on:false,t:0,k:0,say(lines){this.q.push(...lines);if(!this.on)this.next()},next(){const l=this.q.shift();if(!l){this.on=false;$('#dlg').classList.remove('on');return}this.on=true;const[w,txt]=l,c=CAST[w];this.txt=txt;this.k=0;this.t=1.5+txt.length*.052;$('#dn').textContent=c[0];$('#dt').textContent='';const cv=$('#df'),x=cv.getContext('2d');x.clearRect(0,0,168,168);if(FACE[c[1]])x.drawImage(FACE[c[1]],0,0);const e=$('#dlg');e.dataset.w=w;e.classList.add('on');anim('#dlg','sw2');Snd.tone(w==='z'?300:380,w==='z'?340:300,.05,.08,'triangle')},
   clear(){this.q.length=0;this.on=false;$('#dlg').classList.remove('on')},skip(){if(!this.on)return;if(this.k<this.txt.length){this.k=this.txt.length;$('#dt').textContent=this.txt}else this.next()},
@@ -50,10 +50,10 @@ function startChapter(){const M=STORY[chapter];job={k:'story',n:M.t,M,i:-1,obj:'
 function nextStep(){const J=job;J.i++;J.bar=0;const s=J.M.s[J.i];if(!s){chapter++;try{localStorage.setItem('lowsun.story',chapter)}catch(e){}J.r=J.M.pay;const last=chapter>=STORY.length;endJob(true);if(last)setTimeout(credits,3600);return}s.in&&s.in(J)}
 function cleanStory(J){if(J.npc)J.npc.keep=false;if(J.rn){J.rn.keep=false;J.rn.flee=0}for(const p of J.foes||[]){p.keep=false;if(!p.dead){p.k='civ';p.act=null}}if(J.tc){J.tc.hunt=false;J.tc.vip=false}if(J.rg)for(const m of J.rg)scene.remove(m);if(J.boss&&!J.boss.dead){J.boss.hunt=false;J.boss.ai=null;J.boss.role=null}Dlg.clear()}
 function stepStory(dt){Dlg.step(dt);if(Dlg.on&&(pressed.Enter||pressed.KeyJ))Dlg.skip();if(!DUBAI)return;
-  if(!job){if(sPos){sMark.rotation.y=time;if(!pl.stars&&!pl.dead&&!pl.anim&&!cam.drop&&!pl.plane&&!pl.para&&hyp(sPos.x-pl.x,sPos.z-pl.z)<(pl.car?6:3.6))startChapter()}return}
+  if(!job){if(sPos){sMark.rotation.y=time;if(!pl.stars&&!pl.dead&&!pl.anim&&!cam.drop&&!pl.plane&&!pl.para&&hyp(sPos.x-pl.x,sPos.z-pl.z)<(pl.car?6:3.6)){if(pl.who==='z')startChapter();else if(!(stepStory.w>time)){stepStory.w=time+7;toast(MOBILE?'This one is for Zayn. Tap the portrait to switch':'This one is for Zayn. Press Z to switch')}}}return}
   if(job.k!=='story'||pl.dead)return;if(job.as)return;const r=job.M.s[job.i].run(job,dt);if(r==='fail')endJob(false);else if(r)nextStep()}
 function credits(){Dlg.clear();$('#credits').hidden=false;state='pause'}
 // ---- faces for the people who call
-function castPics(){for(const k in CAST){const id=CAST[k][1];const c=document.createElement('canvas');if(id==='hero'){FACE[id]=$('#face');continue}try{heroPic(c,id);FACE[id]=c}catch(e){}}}
+function castPics(){for(const k in CAST){const id=CAST[k][1];const c=document.createElement('canvas');if(LEADC[id])continue;try{heroPic(c,id);FACE[id]=c}catch(e){}}}
 // ---- flight instruments
-const Fly={on:false,draw(){const p=pl.plane,on=!!p;if(on!==this.on){this.on=on;$('#fly').hidden=!on;document.body.classList.toggle('inplane',on);for(const[k,a,b]of[['nitro','Power','Nitro'],['hb','Slow','Slide'],['KeyE','Out','Car'],['fire','Drop','Fire']]){const e=$(`#tb [data-k=${k}]${k==='nitro'||k==='hb'?'.car':''}`);if(e)e.textContent=on?a:b}}if(!on)return;$('#fh').setAttribute('transform',`rotate(${(-p.bank*57.3).toFixed(1)} 70 70) translate(0 ${clamp(p.pitch*70,-40,40).toFixed(1)})`);const g=ground(p.x,p.z,p.y).y;$('#falt').textContent=Math.max(0,Math.round(p.y-g));$('#fspd').textContent=Math.round(p.spd*3.6);$('#fthr').style.height=p.thr*100+'%';const w=p.air&&p.spd<27;$('#fly').classList.toggle('stall',w)}};
+const Fly={on:false,draw(){const p=pl.plane,on=!!p;if(on!==this.on){this.on=on;$('#fly').hidden=!on;document.body.classList.toggle('inplane',on);for(const[k,a,b]of[['nitro','up','fire'],['hb','down','drift'],['KeyE','out','car'],['fire','bomb','aim']]){const e=$(`#tb [data-k=${k}] use`);if(e)e.setAttribute('href','#i-'+(on?a:b))}}if(!on)return;const g=ground(p.x,p.z,p.y).y;$('#falt').textContent=Math.max(0,Math.round(p.y-g));$('#fthr').style.height=p.thr*100+'%';const w=p.air&&p.spd<27;$('#fly').classList.toggle('stall',w)}};

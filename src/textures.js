@@ -16,44 +16,52 @@ function fromHeight(n,h,k){const c=canv(n),x=c.getContext('2d'),im=x.createImage
 // colour is mostly near-white; the real hue comes from vertex colours
 function grey(n,h,lo,hi,over){const c=canv(n),x=c.getContext('2d'),im=x.createImageData(n,n),d=im.data;for(let i=0;i<n*n;i++){const v=clamp(lerp(lo,hi,h[i]))*255;d[i*4]=d[i*4+1]=d[i*4+2]=v;d[i*4+3]=255}x.putImageData(im,0,0);if(over)over(x,n);return tex(c)}
 
+// surfaces from pictures: the colour is used as it is, the height map becomes the bumps
+function picTex(k,n){const c=canv(n);c.getContext('2d').drawImage(PIC[k],0,0,n,n);return tex(c)}
+function picHeight(k,n){const c=canv(n),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(PIC[k],0,0,n,n);const d=x.getImageData(0,0,n,n).data,h=new Float32Array(n*n);for(let i=0;i<h.length;i++)h[i]=d[i*4]/255;return h}
+// how much lighter or darker than its average each point of a photograph is, tiled over n pixels r times
+const _gr={};function grain(k,n,r){const key=k+n+'_'+r;if(_gr[key])return _gr[key];const c=canv(n),x=c.getContext('2d',{willReadFrequently:true}),s=n/r;for(let i=0;i<r;i++)for(let j=0;j<r;j++)x.drawImage(PIC[k],i*s,j*s,s,s);const d=x.getImageData(0,0,n,n).data,o=new Float32Array(n*n);let m=0;for(let i=0;i<o.length;i++){o[i]=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)/255;m+=o[i]}m/=o.length;for(let i=0;i<o.length;i++)o[i]/=m;return _gr[key]=o}
+function rub(x,n,k,r,amt){if(!PIC[k])return;const G=grain(k,n,r),im=x.getImageData(0,0,n,n),d=im.data;for(let i=0;i<G.length;i++){const f=1+(G[i]-1)*amt;d[i*4]*=f;d[i*4+1]*=f;d[i*4+2]*=f}x.putImageData(im,0,0)}
+
 const T={};
 function buildTextures(){
-  const g=RNG(77);
-  { const n=1024,a=fbm(n,8,4,g),f=tileNoise(n,512,g),f2=tileNoise(n,256,g),h=new Float32Array(n*n);for(let i=0;i<h.length;i++)h[i]=a[i]*.45+f[i]*.35+f2[i]*.2;
-    T.asphaltN=fromHeight(n,h,2.2);
-    T.asphalt=grey(n,h,.62,1.12,(x)=>{ x.lineCap='round';
-      for(let k=0;k<9;k++){x.fillStyle=`rgba(${g.chance(.5)?'20,18,24':'235,225,220'},${g.r(.02,.05)})`;x.fillRect(g.r(60,800),g.r(60,800),g.r(40,170),g.r(40,220))}
-      for(let k=0;k<16;k++){let px=g.r(80,n-80),py=g.r(80,n-80),an=g.r(0,TAU);x.strokeStyle='rgba(12,10,16,.55)';x.lineWidth=g.r(1,2.4);x.beginPath();x.moveTo(px,py);for(let s=0;s<g.i(5,16);s++){an+=g.r(-.7,.7);px+=Math.cos(an)*14;py+=Math.sin(an)*14;x.lineTo(px,py)}x.stroke()}})}
+  const g=RNG(77),big=MOBILE?512:1024;
+  T.asphalt=picTex('asphalt',1024);T.asphaltN=fromHeight(big,picHeight('asphaltH',big),MOBILE?1.6:1.9);
   const slab=(n,div,gap,lo,hi,brick)=>{const a=fbm(n,8,4,g),h=new Float32Array(n*n),s=n/div,ids=new Float32Array(div*div*4);for(let i=0;i<ids.length;i++)ids[i]=g();
     for(let y=0;y<n;y++)for(let x=0;x<n;x++){const r=y/s|0,ox=brick&&r%2?s/2:0,u=(x+ox)%s,v=y%s,q=((x+ox)%n)/s|0;const e=u<gap||v<gap?-.45:0;h[y*n+x]=a[y*n+x]*.22+ids[(r*div+q)%ids.length]*.42+.3+e+(a[(y*3%n)*n+(x*3%n)]-.5)*.14}
-    return[grey(n,h,lo,hi),fromHeight(n,h,1.6)]};
+    return[grey(n,h,lo,hi,x=>rub(x,n,brick?'terr':'conc',2,.8)),fromHeight(n,h,1.6)]};
   [T.slab,T.slabN]=slab(512,4,3,.6,1.12);[T.paver,T.paverN]=slab(512,16,2,.55,1.15,true);[T.brick]=slab(256,16,2,.5,1.15,true);
-  { const n=512,a=fbm(n,6,6,g);T.soft=grey(n,a,.55,1.3);T.softN=fromHeight(n,a,3.5);
-    const f=tileNoise(n,256,g),h=a.map((v,i)=>v*.22+f[i]*.78);T.grass=grey(n,h,.35,1.35);T.grassN=fromHeight(n,h,3)}
-  { const n=512,a=fbm(n,5,5,g).map((v,i,z)=>v*.4+.3+(z[(i*7)%z.length]-.5)*.2);T.roof=grey(n,a,.68,1.18,(x)=>{x.strokeStyle='rgba(20,16,30,.28)';x.lineWidth=2;for(let i=0;i<4;i++){x.beginPath();x.moveTo(0,i*128+6);x.lineTo(n,i*128+6);x.stroke()}
-      for(let k=0;k<8;k++){const px=g.r(80,430),py=g.r(80,430),r=g.r(20,70),q=x.createRadialGradient(px,py,2,px,py,r);q.addColorStop(0,'rgba(20,14,24,.13)');q.addColorStop(1,'rgba(20,14,24,0)');x.fillStyle=q;x.fillRect(px-r,py-r,r*2,r*2)}})}
+  { const n=512,a=fbm(n,6,6,g);T.soft=grey(n,a,.55,1.3);T.softN=fromHeight(n,a,3.5);T.sand=picTex('sand',big);T.sandN=fromHeight(big,picHeight('sandH',big),2.2);
+T.grass=picTex('grass',big);T.grassN=fromHeight(big,picHeight('grassH',big),1.5)}
+  T.roof=picTex('roof',1024);T.roofN=fromHeight(big,picHeight('roofH',big),1.3);
   { const n=256,h=new Float32Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++)h[y*n+x]=.5+.5*Math.sin(x/n*TAU*16);T.rib=grey(n,h,.75,1.05);T.ribN=fromHeight(n,h,1.4);
     const t=new Float32Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++)t[y*n+x]=((y%16)/16)*.7+.3*Math.abs(Math.sin(x/n*TAU*8));T.tile=grey(n,t,.55,1.15)}
   T.noise=(()=>{const n=256,a=fbm(n,4,6,g);const t=grey(n,a,-.25,1.25);t.colorSpace=THREE.NoColorSpace;return t})();
   // facades: 4 bays by 4 floors = 14 m square. colour, window-gloss, night glow
   T.fac=[0,1,2,3,4].map(k=>{const n=512,c=canv(n),x=c.getContext('2d'),r=canv(n),rx=r.getContext('2d'),e=canv(n),ex=e.getContext('2d'),s=n/4;
-    x.fillStyle='#f2ece6';x.fillRect(0,0,n,n);rx.fillStyle='rgb(0,215,0)';rx.fillRect(0,0,n,n);ex.fillStyle='#000';ex.fillRect(0,0,n,n);
+    const hc=canv(n),hx=hc.getContext('2d',{willReadFrequently:true});hx.fillStyle='#ddd';hx.fillRect(0,0,n,n);x.fillStyle='#f2ece6';x.fillRect(0,0,n,n);rub2(x,n,['stone','conc','plaster','brick','conc'][k],[2,2,2,6,2][k],k===3?.95:.9);rx.fillStyle='rgb(0,215,0)';rx.fillRect(0,0,n,n);ex.fillStyle='#000';ex.fillRect(0,0,n,n);
     for(let i=0;i<900;i++){x.fillStyle=`rgba(40,24,40,${g.r(.01,.05)})`;x.fillRect(g.r(0,n),g.r(0,n),g.r(2,9),g.r(6,60))}
     for(let f=0;f<4;f++)for(let b=0;b<4;b++){const X=b*s,Y=f*s;let w=[X+s*.2,Y+s*.2,s*.6,s*.58];
       if(k===1)w=[X,Y+s*.26,s,s*.46];if(k===2)w=[X+3,Y+4,s-6,s-14];if(k===3)w=[X+s*.3,Y+s*.18,s*.4,s*.6];if(k===4){if(f!==1)continue;w=[X+s*.1,Y+s*.3,s*.8,s*.3]}
       const q=x.createLinearGradient(0,w[1],0,w[1]+w[3]);const d=g.r(0,1);q.addColorStop(0,d>.6?'#5d6a86':'#39435c');q.addColorStop(1,'#1c2134');
       if(k===0||k===3){x.fillStyle='rgba(60,40,50,.5)';x.fillRect(w[0]-5,w[1]-5,w[2]+10,w[3]+12)}
-      x.fillStyle=q;x.fillRect(...w);rx.fillStyle='rgb(0,30,40)';rx.fillRect(...w);
+      hx.fillStyle='#fff';hx.fillRect(w[0]-7,w[1]-7,w[2]+14,w[3]+14);hx.fillStyle='#555';hx.fillRect(...w);hx.fillStyle='#999';hx.fillRect(w[0]+w[2]/2-3,w[1],6,w[3]);x.fillStyle=q;x.fillRect(...w);{const sk=x.createLinearGradient(w[0],w[1],w[0]+w[2],w[1]+w[3]);sk.addColorStop(0,'rgba(170,196,220,.0)');sk.addColorStop(.45,'rgba(170,196,220,.28)');sk.addColorStop(.55,'rgba(170,196,220,.05)');x.fillStyle=sk;x.fillRect(...w);x.fillStyle='rgba(10,10,20,.4)';x.fillRect(w[0],w[1],w[2],7);x.fillRect(w[0],w[1],5,w[3])}rx.fillStyle='rgb(0,30,40)';rx.fillRect(...w);
       if(g.chance(.35)&&k<2){x.fillStyle='rgba(235,225,210,.55)';x.fillRect(w[0],w[1],w[2],w[3]*g.r(.2,.6))}
       x.strokeStyle=k===2?'#8d93a4':'#d9d2cc';x.lineWidth=k===2?3:5;x.strokeRect(...w);x.beginPath();x.moveTo(w[0]+w[2]/2,w[1]);x.lineTo(w[0]+w[2]/2,w[1]+w[3]);x.stroke();
       if(k===0){x.fillStyle='#cfc6c0';x.fillRect(X+s*.1,Y+s*.8,s*.8,8);x.fillStyle='rgba(20,10,30,.35)';x.fillRect(X+s*.1,Y+s*.8+8,s*.8,9)}
       if(g.chance(.38)){ex.fillStyle=g.pick(['#ffc27a','#ffd9a0','#ffb060','#bfd8ff']);ex.globalAlpha=g.r(.45,1);ex.fillRect(...w);ex.globalAlpha=1}}
     if(k===4){x.globalAlpha=.25;x.fillStyle='#302838';for(let i=0;i<n;i+=8)x.fillRect(i,0,3,n);x.globalAlpha=1}
-    return{map:tex(c),rough:tex(r,false),glow:tex(e)}});
+    const hd=hx.getImageData(0,0,n,n).data,H=new Float32Array(n*n),G=grain(['stone','conc','plaster','brick','conc'][k],n,[2,2,2,6,2][k]);for(let i=0;i<H.length;i++)H[i]=hd[i*4]/255+(hd[i*4]>200?(G[i]-1)*.35:0);return{map:tex(c),rough:tex(r,false),glow:tex(e),norm:fromHeight(n,H,2.2)}});
   { const c=canv(1024,256),x=c.getContext('2d'),e=canv(1024,256),ex=e.getContext('2d');x.fillStyle='#cabfb8';x.fillRect(0,0,1024,256);ex.fillStyle='#000';ex.fillRect(0,0,1024,256);
     for(let i=0;i<4;i++){const X=i*256;x.fillStyle='#262b3d';x.fillRect(X+14,70,228,170);x.fillStyle=g.pick(['#3c4a66','#5a4250','#34505a']);x.fillRect(X+22,78,100,155);x.fillRect(X+130,78,104,155);x.fillStyle=g.pick(['#d8452f','#1f8a6a','#e6a02c','#3258a8','#b23a6e']);x.fillRect(X+8,20,240,40);x.fillStyle='rgba(255,255,255,.85)';for(let k=0;k<6;k++)x.fillRect(X+50+k*26,32,g.r(8,18),16);
       ex.fillStyle='#ffc98a';ex.globalAlpha=.8;ex.fillRect(X+22,78,212,155);ex.fillStyle='#ff9a70';ex.fillRect(X+50,32,150,16);ex.globalAlpha=1}
     T.shop=tex(c);T.shopE=tex(e)}
+  T.wood=picTex('wood',512);
+  // slab track: concrete with sleeper blocks, rail pads and clips, a drain down the middle and rust washed off the rails. 3.6 m square
+  {const n=512,k=n/3.6,c=canv(n),x=c.getContext('2d',{willReadFrequently:true}),h=canv(n),y=h.getContext('2d',{willReadFrequently:true});x.fillStyle='#a39b92';x.fillRect(0,0,n,n);rub(x,n,'conc',2,1);y.fillStyle='#666';y.fillRect(0,0,n,n);const mid=n/2,R=.7175*k;for(const s of[-1,1]){const q=x.createLinearGradient(0,mid+s*R-.42*k,0,mid+s*R+.42*k);q.addColorStop(0,'rgba(92,52,28,0)');q.addColorStop(.5,'rgba(92,52,28,.62)');q.addColorStop(1,'rgba(92,52,28,0)');x.fillStyle=q;x.fillRect(0,mid+s*R-.42*k,n,.84*k)}
+   for(let i=0;i<6;i++){const X=(i+.5)*.6*k;for(const s of[-1,1]){const Y=mid+s*R;x.fillStyle='rgba(30,26,24,.35)';x.fillRect(X-.15*k,Y-.36*k,.32*k,.74*k);{const t=g.r(-16,8);x.fillStyle=`rgb(${[168,163,154].map(v=>v+t|0)})`};x.fillRect(X-.15*k,Y-.36*k,.3*k,.72*k);x.fillStyle='rgba(96,54,30,.45)';x.fillRect(X-.15*k,Y-.14*k,.3*k,.28*k);x.fillStyle='#2b2826';x.fillRect(X-.09*k,Y-.13*k,.18*k,.26*k);for(const e of[-1,1]){x.fillStyle='#5b4334';x.fillRect(X-.05*k,Y+e*.17*k-.04*k,.1*k,.08*k);x.fillStyle='#1c1816';x.beginPath();x.arc(X,Y+e*.17*k,.022*k,0,TAU);x.fill();y.fillStyle='#fff';y.fillRect(X-.05*k,Y+e*.17*k-.04*k,.1*k,.08*k)}y.fillStyle='#aaa';y.fillRect(X-.15*k,Y-.36*k,.3*k,.72*k);y.fillStyle='#ddd';y.fillRect(X-.09*k,Y-.13*k,.18*k,.26*k)}}
+   x.fillStyle='rgba(40,36,34,.6)';x.fillRect(0,mid-.14*k,n,.28*k);y.fillStyle='#222';y.fillRect(0,mid-.14*k,n,.28*k);x.fillStyle='rgba(20,18,16,.5)';x.fillRect(0,0,2,n);
+   const hd=y.getImageData(0,0,n,n).data,H=new Float32Array(n*n),G=grain('conc',n,2);for(let i=0;i<H.length;i++)H[i]=hd[i*4]/255+(G[i]-1)*.4;T.track=tex(c);T.trackN=fromHeight(n,H,2)}
   T.decal=(()=>{const n=1024,s=256,c=canv(n),x=c.getContext('2d');const cell=(i,f)=>{x.save();x.beginPath();x.rect((i%4)*s,(i>>2)*s,s,s);x.clip();x.translate((i%4)*s+s/2,(i>>2)*s+s/2);f();x.restore()};
     const paint='rgba(238,226,214,.86)';const word=t=>()=>{x.fillStyle=paint;x.font='700 100px "Arial Narrow",Arial';x.textAlign='center';x.textBaseline='middle';x.scale(200/x.measureText(t).width,2.35);x.fillText(t,0,4)};
     const arrow=f=>()=>{x.fillStyle=paint;x.scale(f||1,1);if(f){x.fillRect(-10,-20,20,130);x.fillRect(-50,-38,60,22);x.beginPath();x.moveTo(-45,-80);x.lineTo(-45,20);x.lineTo(-105,-28);x.fill()}else{x.fillRect(-10,-40,20,150);x.beginPath();x.moveTo(-44,-30);x.lineTo(44,-30);x.lineTo(0,-118);x.fill()}};
@@ -72,6 +80,8 @@ function buildTextures(){
   T.lamp=(()=>{const c=canv(128),x=c.getContext('2d'),im=x.createImageData(128,128);for(let y=0;y<128;y++)for(let i=0;i<128;i++){const d=Math.min(1,hyp(i-63.5,y-63.5)/63),p=(y*128+i)*4;im.data[p]=im.data[p+1]=im.data[p+2]=255;im.data[p+3]=255*Math.pow(1-d*d,2.6)*(.35+.65*(1-d))}x.putImageData(im,0,0);return tex(c,false)})();
   T.cone=(()=>{const c=canv(128,64),x=c.getContext('2d');const im=x.createImageData(128,64);for(let y=0;y<64;y++)for(let i=0;i<128;i++){const u=i/127,w=.12+u*.8,d=Math.abs(y-31.5)/31.5/w;const p=(y*128+i)*4;im.data[p]=im.data[p+1]=im.data[p+2]=255;im.data[p+3]=255*smooth(1,.1,d)*Math.pow(1-u,1.6)*smooth(0,.04,u)}x.putImageData(im,0,0);return tex(c,false)})();
 }
+// photograph onto a pale wall, colour included but pulled towards white so that each building keeps its own tint
+function rub2(x,n,k,r,amt){if(!PIC[k])return;const s=n/r,c=canv(n),q=c.getContext('2d',{willReadFrequently:true});for(let i=0;i<r;i++)for(let j=0;j<r;j++)q.drawImage(PIC[k],i*s,j*s,s,s);const d=q.getImageData(0,0,n,n).data,im=x.getImageData(0,0,n,n),e=im.data,m=[0,0,0];for(let i=0;i<n*n;i++)for(let t=0;t<3;t++)m[t]+=d[i*4+t];for(let t=0;t<3;t++)m[t]/=n*n;for(let i=0;i<n*n;i++)for(let t=0;t<3;t++)e[i*4+t]*=1+(d[i*4+t]/m[t]-1)*amt;x.putImageData(im,0,0)}
 // ---------- materials ----------
 const M={},U={time:{value:0},night:{value:0},cl:{value:new THREE.Vector4(0,0,.55,0)},wet:{value:0},pl:{value:new THREE.Vector2(1e6,1e6)},noise:{value:null}};
 function buildMaterials(){
@@ -81,18 +91,25 @@ function buildMaterials(){
     s.fragmentShader='varying vec3 vWp;uniform sampler2D uN;uniform float uWet;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
     {float pud=smoothstep(.5,.66,texture2D(uN,vWp.xz*.021+.13).r*.6+texture2D(uN,vWp.zx*.083).r*.4);roughnessFactor=mix(roughnessFactor,mix(.36,.06,pud),uWet);diffuseColor.rgb*=1.-uWet*mix(.36,.6,pud);}`).replace('#include <map_fragment>',`#include <map_fragment>
     {float a=texture2D(uN,vWp.xz*.0061).r,b=texture2D(uN,vWp.zx*.031+.3).r;diffuseColor.rgb*=1.+${amt.toFixed(2)}*(a*.9+b*.7-.8);}`)};m.customProgramCacheKey=()=>'macro'+amt;return m};
-  M.asphalt=macro(S({map:T.asphalt,normalMap:T.asphaltN,normalScale:v2(.5),roughness:.8}),.85);
+  M.asphalt=macro(S({map:T.asphalt,normalMap:T.asphaltN,normalScale:v2(.55),roughness:.84}),.6);
   M.slab=macro(S({map:T.slab,normalMap:T.slabN,normalScale:v2(.5),roughness:.82}),.5);
   M.paver=macro(S({map:T.paver,normalMap:T.paverN,normalScale:v2(.5),roughness:.75}),.5);
-  M.grass=macro(S({map:T.grass,normalMap:T.grassN,normalScale:v2(1.2),roughness:.95}),.9);
+  M.grass=macro(S({map:T.grass,normalMap:T.grassN,normalScale:v2(1.),roughness:.95}),.7);
   M.soil=macro(S({map:T.soft,normalMap:T.softN,normalScale:v2(1.2),roughness:.95}),.7);
-  M.roof=macro(S({map:T.roof,roughness:.82}),.55);
+  M.roof=macro(S({map:T.roof,normalMap:T.roofN,normalScale:v2(.6),roughness:.86}),.45);M.deckw=S({map:T.wood,roughness:.62});
   M.rib=S({map:T.rib,normalMap:T.ribN,roughness:.5,metalness:.35});
   M.tile=S({map:T.tile,roughness:.75});
   M.paint=macro(S({map:T.asphalt,roughness:.7,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),.6);
+  // boats, planes and trains: painted panels with seams, rivets and streaks, glass where it is dark, planks where it is brown
+  {const cr='craft';M[cr]=S({map:T.wood,roughness:.46,metalness:0,envMapIntensity:.75});M[cr].onBeforeCompile=s=>{s.uniforms.uN=U.noise;s.fragmentShader='uniform sampler2D uN;float cW,cG;float seam(float x,float w){float f=abs(fract(x)-.5);float a=fwidth(x)*1.2;return smoothstep(.5-w-a,.5-w*.3,f);}\n'+s.fragmentShader.replace('#include <map_fragment>','').replace('#include <color_fragment>',`#include <color_fragment>
+    {vec3 c=vColor.rgb;float l=dot(c,vec3(.3,.59,.11));cW=smoothstep(.035,.09,c.r-c.b)*smoothstep(.5,.4,c.r-c.g)*step(c.r,.62)*step(c.g,c.r)*step(.02,l);cG=smoothstep(.05,.02,l)*step(c.r,c.b*1.15);
+    vec3 w=texture2D(map,vMapUv*vec2(.42,.85)).rgb;float pl=max(seam(vMapUv.y*5.,.045),0.);vec3 wood=c*(w/vec3(.42,.26,.15))*(1.-.5*pl);
+    vec2 q=vMapUv;float fw=max(fwidth(q.x),fwidth(q.y)),near=1.-smoothstep(.012,.05,fw);float sm=max(seam(q.x*.55,.006),seam(q.y*.9+.23,.009))*.22;float rv=(1.-smoothstep(.006,.014,length(vec2(fract(q.x*8.)-.5,abs(fract(q.y*.9+.23)-.5)*8.89-4.1)/8.)))*near*.25;
+    float d=texture2D(uN,q*.11).r,e=texture2D(uN,vec2(q.x*.9,q.y*.06)).r;vec3 pt=c*(1.-sm-rv)*(1.-.14*smoothstep(.45,.85,d)-.10*smoothstep(.55,.9,e));diffuseColor.rgb=mix(mix(pt,wood,cW),c,cG);}`).replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(roughness+.12*texture2D(uN,vMapUv*.2).r,.66,cW),.05,cG);').replace('#include <metalnessmap_fragment>','float metalnessFactor=mix(metalness,.0,cW);')};M[cr].customProgramCacheKey=()=>cr}
+  M.track=S({map:T.track,normalMap:T.trackN,normalScale:v2(1.1),roughness:.88});
   M.solid=S({roughness:.72});M.metal=S({roughness:.34,metalness:.7});M.gun=S({roughness:.42,metalness:.55});
   M.pool=S({roughness:.08,metalness:0,normalMap:T.softN,normalScale:v2(.25)});
-  M.fac=T.fac.map(f=>S({map:f.map,roughnessMap:f.rough,roughness:1,metalness:0,emissive:0xffffff,emissiveMap:f.glow,emissiveIntensity:0}));
+  M.fac=T.fac.map(f=>S({map:f.map,roughnessMap:f.rough,normalMap:f.norm,roughness:1,metalness:0,emissive:0xffffff,emissiveMap:f.glow,emissiveIntensity:0}));
   M.shop=S({map:T.shop,roughness:.5,emissive:0xffffff,emissiveMap:T.shopE,emissiveIntensity:0});
   M.decal=new THREE.MeshStandardMaterial({map:T.decal,transparent:true,depthWrite:false,roughness:.8,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
   M.leaf=S({roughness:.62,side:THREE.DoubleSide});
