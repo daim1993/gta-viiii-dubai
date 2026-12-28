@@ -83,24 +83,38 @@ T.grass=picTex('grass',big);T.grassN=fromHeight(big,picHeight('grassH',big),1.5)
 // photograph onto a pale wall, colour included but pulled towards white so that each building keeps its own tint
 function rub2(x,n,k,r,amt){if(!PIC[k])return;const s=n/r,c=canv(n),q=c.getContext('2d',{willReadFrequently:true});for(let i=0;i<r;i++)for(let j=0;j<r;j++)q.drawImage(PIC[k],i*s,j*s,s,s);const d=q.getImageData(0,0,n,n).data,im=x.getImageData(0,0,n,n),e=im.data,m=[0,0,0];for(let i=0;i<n*n;i++)for(let t=0;t<3;t++)m[t]+=d[i*4+t];for(let t=0;t<3;t++)m[t]/=n*n;for(let i=0;i<n*n;i++)for(let t=0;t<3;t++)e[i*4+t]*=1+(d[i*4+t]/m[t]-1)*amt;x.putImageData(im,0,0)}
 // ---------- materials ----------
-const M={},U={time:{value:0},night:{value:0},cl:{value:new THREE.Vector4(0,0,.55,0)},wet:{value:0},pl:{value:new THREE.Vector2(1e6,1e6)},noise:{value:null}};
+const M={},U={hdr:{value:null},time:{value:0},night:{value:0},cl:{value:new THREE.Vector4(0,0,.55,0)},wet:{value:0},pl:{value:new THREE.Vector2(1e6,1e6)},noise:{value:null}};
 let macroFn=null;
+// Tileable microrelief with roughness correlated to the same height field.
+function surfaceDetail(seed,strength){
+  const n=256,r=RNG(seed),h=fbm(n,9,5,r),fine=tileNoise(n,128,r);
+  for(let i=0;i<h.length;i++)h[i]=h[i]*.72+fine[i]*.28;
+  const rough=grey(n,h,.56,1.18);rough.colorSpace=THREE.NoColorSpace;
+  return {normalMap:fromHeight(n,h,strength),roughnessMap:rough};
+}
 function buildMaterials(){
+  T.pore=surfaceDetail(927,1.15);
+  T.grit=surfaceDetail(823,1.7);
+  T.panel=surfaceDetail(743,.19);
   U.noise.value=T.noise;const S=o=>new THREE.MeshStandardMaterial({vertexColors:true,...o});const v2=k=>new THREE.Vector2(k,k);
   // large-scale dirt/fade so nothing tiles visibly from the drone
   const macro=(m,amt,q=0)=>{const nt=noTile(q),NM=THREE.ShaderChunk.normal_fragment_maps.replace(/texture2D\( normalMap, vNormalMapUv \)/g,'ntex(normalMap,vNormalMapUv)');m.onBeforeCompile=s=>{s.uniforms.uN=U.noise;s.uniforms.uWet=U.wet;s.vertexShader='varying vec3 vWp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;');
     s.fragmentShader='varying vec3 vWp;uniform sampler2D uN;uniform float uWet;\n'+nt.pars+s.fragmentShader.replace('#include <normal_fragment_maps>',NM).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-    {float pud=smoothstep(.5,.66,texture2D(uN,vWp.xz*.021+.13).r*.6+texture2D(uN,vWp.zx*.083).r*.4);roughnessFactor=mix(roughnessFactor,mix(.36,.06,pud),uWet);diffuseColor.rgb*=1.-uWet*mix(.36,.6,pud);}`).replace('#include <map_fragment>',nt.map+`
+    {
+    #ifdef USE_ROUGHNESSMAP
+    roughnessFactor=roughness*ntex(roughnessMap,vMapUv).g;
+    #endif
+    float pud=smoothstep(.5,.66,texture2D(uN,vWp.xz*.021+.13).r*.6+texture2D(uN,vWp.zx*.083).r*.4);roughnessFactor=mix(roughnessFactor,mix(.36,.06,pud),uWet);diffuseColor.rgb*=1.-uWet*mix(.36,.6,pud);}`).replace('#include <map_fragment>',nt.map+`
     {vec4 t=ntex(map,vMapUv);t.rgb*=ntS;diffuseColor*=t;}
     {float a=texture2D(uN,vWp.xz*.0061).r,b=texture2D(uN,vWp.zx*.031+.3).r;diffuseColor.rgb*=1.+${amt.toFixed(2)}*(a*.9+b*.7-.8);}`)};m.customProgramCacheKey=()=>'macro'+amt+'_'+q;return m};macroFn=macro;
-  M.asphalt=macro(S({map:T.asphalt,normalMap:T.asphaltN,normalScale:v2(.55),roughness:.84}),.6);
-  M.slab=macro(S({map:T.slab,normalMap:T.slabN,normalScale:v2(.5),roughness:.82}),.5,4);
-  M.paver=macro(S({map:T.paver,normalMap:T.paverN,normalScale:v2(.5),roughness:.75}),.5,-8);
+  M.asphalt=macro(S({map:T.asphalt,roughnessMap:T.grit.roughnessMap,normalMap:T.asphaltN,normalScale:v2(.55),roughness:.84}),.6);
+  M.slab=macro(S({map:T.slab,roughnessMap:T.pore.roughnessMap,normalMap:T.slabN,normalScale:v2(.5),roughness:.82}),.5,4);
+  M.paver=macro(S({map:T.paver,roughnessMap:T.grit.roughnessMap,normalMap:T.paverN,normalScale:v2(.5),roughness:.75}),.5,-8);
   M.grass=macro(S({map:T.grass,normalMap:T.grassN,normalScale:v2(1.),roughness:.95}),.7);
   M.soil=macro(S({map:T.soft,normalMap:T.softN,normalScale:v2(1.2),roughness:.95}),.7);
-  M.roof=macro(S({map:T.roof,normalMap:T.roofN,normalScale:v2(.6),roughness:.86}),.45);M.deckw=S({map:T.wood,roughness:.62});
+  M.roof=macro(S({map:T.roof,roughnessMap:T.pore.roughnessMap,normalMap:T.roofN,normalScale:v2(.6),roughness:.86}),.45);M.deckw=S({map:T.wood,...T.panel,roughness:.62});
   M.rib=S({map:T.rib,normalMap:T.ribN,roughness:.5,metalness:.35});
-  M.tile=S({map:T.tile,roughness:.75});
+  M.tile=S({map:T.tile,...T.pore,roughness:.75});
   M.paint=macro(S({map:T.asphalt,roughness:.7,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),.6);
   // boats, planes and trains: painted panels with seams, rivets and streaks, glass where it is dark, planks where it is brown
   {const cr='craft';M[cr]=S({map:T.wood,roughness:.46,metalness:0,envMapIntensity:.75});M[cr].onBeforeCompile=s=>{s.uniforms.uN=U.noise;s.fragmentShader='uniform sampler2D uN;float cW,cG;float seam(float x,float w){float f=abs(fract(x)-.5);float a=fwidth(x)*1.2;return smoothstep(.5-w-a,.5-w*.3,f);}\n'+s.fragmentShader.replace('#include <map_fragment>','').replace('#include <color_fragment>',`#include <color_fragment>

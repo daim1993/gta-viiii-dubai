@@ -18,7 +18,17 @@ function greenMats(){const t=T.leaf=new THREE.Texture(PIC.leaf);t.colorSpace=THR
       float r=length(vWq.xz-uPl);if(vWq.y>1.6&&r<5.2){float n=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));if(n>smoothstep(2.2,5.2,r)*.9+.06)discard;}}
     #include <alphatest_fragment>`)
     // sun glowing through the leaves
-    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.24,.22,.05)*uSunK;')};
+    .replace('#include <opaque_fragment>',`
+    #if NUM_DIR_LIGHTS > 0
+      // Thin-leaf scattering approximation using the leaf alpha as optical thickness.
+      vec3 sunDir=directionalLights[0].direction;
+      float back=smoothstep(-.08,.88,-dot(normal,sunDir));
+      float forward=pow(max(0.,dot(normalize(vViewPosition),-sunDir)),4.);
+      float thickness=texture2D(map,vMapUv).a;
+      outgoingLight+=diffuseColor.rgb*directionalLights[0].color*vec3(.21,.29,.08)
+        *(.055+back*(.24+.76*forward))*(1.35-.65*thickness);
+    #endif
+    #include <opaque_fragment>`)};
   m.customProgramCacheKey=()=>'fol'}
 function growTrees(){const r=RNG(515),few=MOBILE?.5:1,big=MOBILE?1.32:1;
   // a card with one spray on it. n: which way it faces, c0: colour; the normals lean out from the crown so that it shades as one round mass

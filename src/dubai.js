@@ -124,11 +124,11 @@ function glassTex(st,g){const n=512,N=8,s=n/N,c=canv(n),x=c.getContext('2d'),r=c
 function balconyTex(g){const n=512,N=8,s=n/N,c=canv(n),x=c.getContext('2d'),r=canv(n),q=r.getContext('2d'),e=canv(n),l=e.getContext('2d');x.fillStyle='#efe6d8';x.fillRect(0,0,n,n);q.fillStyle='rgb(0,205,0)';q.fillRect(0,0,n,n);l.fillStyle='#000';l.fillRect(0,0,n,n);for(let f=0;f<N;f++)for(let b=0;b<N;b++){const X=b*s,Y=f*s,k=b%4===3;x.fillStyle=k?'#cdbfa9':'#26303d';x.fillRect(X+(k?0:4),Y+(k?0:8),s-(k?0:8),s-(k?0:16));if(!k){q.fillStyle='rgb(0,40,120)';q.fillRect(X+4,Y+8,s-8,s-16);x.fillStyle='rgba(170,200,215,.5)';x.fillRect(X,Y+s-22,s,12);if(g()<.4){l.fillStyle='rgb(255,205,140)';l.globalAlpha=g.r(.3,1);l.fillRect(X+6,Y+10,s-12,s-34);l.globalAlpha=1}}x.fillStyle='#f7f0e4';x.fillRect(X,Y+s-9,s,9);x.fillStyle='rgba(60,45,40,.4)';x.fillRect(X,Y,s,6)}const T3=(c,sr)=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=MOBILE?4:8;if(sr)t.colorSpace=THREE.SRGBColorSpace;return t};return{map:T3(c,1),rough:T3(r),glow:T3(e,1)}}
 function dubaiMats(){const g=RNG(77),cloud=(m,k)=>{m.defines={...m.defines,USE_CLOUD:''};if(m.transparent)m.defines.NO_SMART='';const o=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{surfU(s);s.uniforms.uCl=U.cl;o&&o.call(m,s,r)};m.customProgramCacheKey=()=>'dx_'+k;return m},depth=squash(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}),1);
   const std=o=>new THREE.MeshStandardMaterial({vertexColors:true,...o});M.glow=[];const add=(k,m,sq=true)=>{cloud(m,k);if(sq){squash(m);m.dm=depth}M[k]=m;return m};
-  for(let i=0;i<4;i++){const t=glassTex(i,g);M.glow.push(add('tw'+i,std({map:t.map,roughnessMap:t.rough,metalnessMap:t.rough,roughness:1,metalness:1,envMapIntensity:1.5,emissive:0xffffff,emissiveMap:t.glow,emissiveIntensity:0})))}
+  for(let i=0;i<4;i++){const t=glassTex(i,g);M.glow.push(add('tw'+i,std({normalMap:T.panel.normalMap,map:t.map,roughnessMap:t.rough,metalnessMap:t.rough,roughness:1,metalness:1,envMapIntensity:1.5,emissive:0xffffff,emissiveMap:t.glow,emissiveIntensity:0})))}
   {const t=balconyTex(g);M.glow.push(add('tw6',std({map:t.map,roughnessMap:t.rough,metalnessMap:t.rough,roughness:1,metalness:.6,emissive:0xffffff,emissiveMap:t.glow,emissiveIntensity:0})))}
   for(const[k,f]of[['tw4',0],['tw5',3],['tw7',3],['tw8',1]]){const t=T.fac[f];M.glow.push(add(k,std({map:t.map,roughnessMap:t.rough,normalMap:t.norm,roughness:1,metalness:0,emissive:0xffffff,emissiveMap:t.glow,emissiveIntensity:0})))}
   {const t=glassTex(3,g);M.glow.push(add('tw9',std({map:t.map,roughnessMap:t.rough,metalnessMap:t.rough,roughness:.9,metalness:1,color:0xdfe8f2,envMapIntensity:1.9,emissive:0xffffff,emissiveMap:t.glow,emissiveIntensity:0})))}
-  add('trim',std({roughness:.55,metalness:.1}));add('troof',std({map:T.roof,normalMap:T.roofN,normalScale:new THREE.Vector2(.6,.6),roughness:.86}));add('steel',std({roughness:.25,metalness:.9,envMapIntensity:1.7}));
+  add('trim',std({roughness:.55,metalness:.1}));add('troof',std({map:T.roof,roughnessMap:T.pore.roughnessMap,normalMap:T.roofN,normalScale:new THREE.Vector2(.6,.6),roughness:.86}));add('steel',std({roughness:.25,metalness:.9,envMapIntensity:1.7}));
   // decks fade out above you when you are underneath
   const deck=(k,o)=>{const m=add(k,std(o),false),b=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{b(s,r);s.uniforms.uPl=U.pl;s.uniforms.uUnd=U.und;s.vertexShader='varying vec3 vDk;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvDk=(modelMatrix*vec4(position,1.)).xyz;');s.fragmentShader='varying vec3 vDk;uniform vec2 uPl;uniform float uUnd;\n'+s.fragmentShader.replace('void main() {','void main() {\nif(uUnd>.02&&vDk.y>2.4){float f=uUnd*smoothstep(46.,30.,distance(vDk.xz,uPl));if(fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00584))))<f*.86)discard;}')}};
   deck('deck',{map:T.asphalt,normalMap:T.asphaltN,normalScale:new THREE.Vector2(.5,.5),roughness:.8});deck('conc',{roughness:.8});deck('dpaint',{map:T.asphalt,roughness:.7,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
@@ -175,6 +175,25 @@ function dbuild(b,n){let P=pairs(b.p);if(area2(P)<0)P.reverse();let cx=0,cz=0;fo
     else if(sh==='step'){solidP(P,H*.55);solidP(scaleP(P,.8,cx,cz),H);const a=H*r.r(.5,.6),e=H*r.r(.78,.88);stackUp([L(P,0),L(P,a,1)],mat,col,trim,r,false);stackUp([L(scaleP(P,.82,cx,cz),a),L(scaleP(P,.82,cx,cz),e,1)],mat,col,trim,r,false);stackUp([L(scaleP(P,.6,cx,cz),e),L(scaleP(P,.6,cx,cz),H)],mat,col,trim,r);if(H>240)gb(0,0,'steel').cyl(cx,H,cz,1.1,.15,H*.14,8,C(0xd6dade))}
     else if(sh==='sail'){solidP(P,H*.8);const lv=[];for(let i=0;i<=9;i++){const t=i/9;lv.push(L(scaleP(P,1-.62*Math.pow(t,2.6),cx+Math.cos(ang)*0,cz,1-.12*t,ang),t*H))}stackUp(lv,mat,col,trim,r)}
     else if(sh==='slab'){solidP(P,H);const A=scaleP(P,1,cx,cz,.42,ang),off=hyp(P[2][0]-P[1][0],P[2][1]-P[1][1])*.27;for(const e of[-1,1]){const q=A.map(p=>[p[0]-Math.sin(ang)*off*e,p[1]+Math.cos(ang)*off*e]);up(q,0,e>0?H:H*.88)}gb(0,0,'trim').box(cx,0,cz,hyp(P[1][0]-P[0][0],P[1][1]-P[0][1])*.8,H*.84,off*.8,tint(trim,.7),ang)}
+    else if(Q.length===4&&H>82&&n%5<3){
+      // Keep street footprints and original roof heights. Derive style from the stable map index.
+      solidP(Q,H);
+      const style=n%5,accent=C([0xb6dbde,0xe4b686,0xd6dce8][style]);
+      const level=(scale,t,cap=false)=>L(scaleP(Q,scale,cx,cz),H*t,cap);
+      if(style===0){
+        // Terraced penthouses
+        for(const [k,a,z] of [[1,0,.68],[.83,.68,.86],[.61,.86,1]])
+          stackUp([level(k,a),level(k,z,z<1)],mat,col,accent,r,z===1);
+      }else if(style===1){
+        // Pinched waist and flared crown
+        stackUp([level(1,0),level(.79,.49),level(.87,.82),level(.98,1)],mat,accent,trim,r);
+      }else{
+        // Recessed mechanical storeys
+        const levels=[level(1,0)];
+        for(const t of [.32,.66,.94])levels.push(level(1,t),level(.94,t+.008),level(.94,t+.026),level(1,t+.034));
+        levels.push(level(1,1));stackUp(levels,mat,col,accent,r);
+      }
+    }
     else{solidP(Q,H);const c=H>90?r.r(.86,.97):1;if(c<.96&&H>120){const y=H*r.r(.6,.8);stackUp([L(Q,0),L(Q,y,1)],mat,col,trim,r,false);up(scaleP(Q,c,cx,cz),y,H)}else up(Q,0,H)}}
   else{solidP(Q,H);up(Q,0,H)}
   if(H<=60||r.chance(.5)){const g=gb(0,0,'trim'),ac=s===7?C(0x8a5a34):hueCol(r(),r.r(.3,.6),r.r(.4,.6));const AW=sh==='round'?[]:sh==='cut'?Q:P;for(let i=0;i<AW.length;i++){const a=AW[(i+1)%AW.length],d=AW[i],l=hyp(a[0]-d[0],a[1]-d[1]);if(l<9)continue;const h=Math.atan2(d[1]-a[1],d[0]-a[0]),nx=-Math.sin(h),nz=Math.cos(h);if(r.chance(.45)){const m=Math.floor(l/6);for(let k=0;k<m;k++){const t=(k+.5)/m,x=lerp(a[0],d[0],t)+nx*.75,z=lerp(a[1],d[1],t)+nz*.75;g.box(x,3.3,z,4.2,.14,1.5,ac,h,0,true)}}}}}

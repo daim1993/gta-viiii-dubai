@@ -144,6 +144,15 @@ function outskirts(){const g=new THREE.BoxGeometry(1,1,1).translate(0,.5,0),R=RN
   // low desert suburbs out to the haze
   const N=MOBILE?1800:3800,m=new THREE.InstancedMesh(g,mt,N),B=DXB.box;for(let k=0;k<N;k++){let x,z;for(let t=0;t<60;t++){x=R.r(B[0]-3500,B[2]+4500);z=R.r(B[1]-3500,B[3]+4500);if((x<B[0]||x>B[2]||z<B[1]||z>B[3])&&(x+2500)*.82+(z+2250)*.57>250&&!(z<B[1]&&x<6900))break}const h=R.chance(.04)?R.r(60,220):R.r(6,20);o.position.set(x,-3,z);o.rotation.set(0,R.chance(.7)?1.07:.3,0);o.scale.set(R.r(16,46),h,R.r(16,40));o.updateMatrix();m.setMatrixAt(k,o.matrix);m.setColorAt(k,_sc.setHSL(R.r(.06,.11),R.r(.12,.35),R.r(.45,.72)))}m.frustumCulled=false;
   OUTER=new THREE.Group();const gd=new THREE.Mesh(new THREE.CircleGeometry(14000,48).rotateX(-PI/2),new THREE.MeshStandardMaterial({color:0xb09878,roughness:1}));gd.position.set(0,-9,-500);const sea=new THREE.Mesh(new THREE.PlaneGeometry(9000,26000).rotateX(-PI/2),new THREE.MeshStandardMaterial({color:0x1d6f86,roughness:.25,metalness:.2}));sea.rotation.y=-Math.atan2(.57,.82);sea.position.set(-2500-.82*4600,-6,-2250-.57*4600);const sea2=new THREE.Mesh(new THREE.PlaneGeometry(11000,7000).rotateX(-PI/2),sea.material);sea2.position.set(1400,-6,B[1]-3500+20);OUTER.add(sea2);
-  const sk=new THREE.Mesh(new THREE.SphereGeometry(8200,32,20),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{n:U.night},vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 d;uniform float n;void main(){float h=max(d.y,0.);vec3 a=mix(vec3(1.5,.78,.42),vec3(.62,.5,.75),smoothstep(0.,.22,h));a=mix(a,vec3(.16,.24,.52),smoothstep(.15,.8,h));float s=max(0.,dot(normalize(d),normalize(vec3(-.66,.3,-.55))));a+=vec3(3.,1.5,.6)*pow(s,40.)+vec3(.9,.4,.15)*pow(s,6.);vec3 b=mix(vec3(.1,.055,.11),vec3(.006,.01,.035),smoothstep(0.,.5,h));gl_FragColor=vec4(mix(a,b,n),1.);}'}));sk.renderOrder=-5;sk.frustumCulled=false;OUTER.sky=sk;OUTER.bj=bj;OUTER.add(gd,sea,m,FAR,bj,sk);OUTER.visible=false;scene.add(OUTER)}
+  const sk=new THREE.Mesh(new THREE.SphereGeometry(8200,32,20),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{n:U.night,hdr:U.hdr,wet:U.wet},
+    vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying vec3 d;uniform float n,wet;uniform sampler2D hdr;
+      void main(){
+        vec3 dir=normalize(d);float h=max(dir.y,0.);
+        vec2 uv=vec2(atan(dir.z,dir.x)/6.2831853,asin(h)/3.14159265)+.5;
+        vec3 a=texture2D(hdr,uv).rgb;
+        a=mix(a,vec3(.48,.49,.56),wet*.72);
+        vec3 b=mix(vec3(.1,.055,.11),vec3(.006,.01,.035),smoothstep(0.,.5,h));
+        gl_FragColor=vec4(mix(a,b,n),1.);}`}));sk.renderOrder=-5;sk.frustumCulled=false;OUTER.sky=sk;OUTER.bj=bj;OUTER.add(gd,sea,m,FAR,bj,sk);OUTER.visible=false;scene.add(OUTER)}
 function stepFar(){if(!OUTER||!OUTER.visible)return;if(FAR.dirty){FAR.dirty=false;FAR.instanceMatrix.needsUpdate=true}const b=DXB.B.find(q=>q.k==='burj'),c=b&&CELLS.get(tk(b.x,b.z));OUTER.bj.visible=!(c&&c.ready)}
 if(DUBAI)stream=streamD;
