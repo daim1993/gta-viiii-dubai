@@ -19,8 +19,9 @@ WAYPOINT       open the map, click or tap a place. Tap it again, or Clear waypoi
 PHONE          Tab (story, jobs, cars, home, switch, clothes, taxi, map, record, settings)
 DEPTH OF FIELD L (off, soft, strong), also in Pause and Phone > Settings
 PAUSE P   GRAPHICS O   SOUND N
-Gamepads and touch screens work too. On a phone: drag the stick to drive, press it without dragging for the
-               handbrake, press and drag a little to slide.
+Gamepads and touch screens work too. In a car, drag left or right with your left thumb to steer.
+               Slide your right thumb up for gas or down to brake. Release to coast.
+               Press down again when stopped to reverse. Use Slide for the handbrake.
 
 STORY          follow the white dot on the map, or Phone > Story. Progress is saved.
                Tap or press Enter to skip a line of dialogue.
@@ -98,7 +99,7 @@ Where to change things
 ANDROID
 Copy GTAD-VII.apk to the phone, open it, and allow installs from that app when asked.
 Needs Android 7 or newer. Plays offline, in landscape.
-  Left side    put your thumb anywhere and push where you want to go
+  Left side    drag horizontally to steer a car, or drag in any direction on foot
   Aim          hold to shoot the nearest enemy, drag to aim yourself
   Car          shows up near a car, boat or plane
   Weapon       tap to change it; in a car it raises or folds the roof gun

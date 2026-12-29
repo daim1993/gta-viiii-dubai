@@ -41,10 +41,13 @@ function stepAnim(dt){const a=pl.anim;if(!a)return false;const c=a.c;a.t+=dt;if(
 const ray=new THREE.Vector3();
 function aimPoint(){ray.set(mouse.x/innerWidth*2-1,1-mouse.y/innerHeight*2,.5).unproject(camera).sub(camera.position);const k=(1.2-camera.position.y)/ray.y;return[camera.position.x+ray.x*k,camera.position.z+ray.z*k]}
 function nearestFoe(r){let b=null,d=r;for(const c of cars)if(c.role==='police'&&pl.stars||c.role==='rival'){const q=hyp(c.x-pl.x,c.z-pl.z);if(q<d){d=q;b=c}}for(const p of peds)if(p.k!=='civ'&&(p.mad||p.k==='cop'||p.k==='swat')&&!p.down){const q=hyp(p.x-pl.x,p.z-pl.z);if(q<d){d=q;b=p}}return b}
-// the stick is also the handbrake: press it without dragging. Once it holds, a small drag steers the slide and a full push lets go.
-// a quick tap gives a short pull
-function stickBrake(dt){const T=touch,l=hyp(T.mx,T.my);if(T.st){T.ht=l<(T.sb?.62:.2)?T.ht+dt:0;T.sb=T.ht>.09}else{T.ht=0;T.sb=T.tap>0}T.tap=Math.max(0,T.tap-dt);if(!pl.car)T.sb=false;if(T.sb!==T.vb){T.vb=T.sb;$('#stick').classList.toggle('b',T.sb)}return T.sb}
-function controls(dt){stickBrake(dt);if(cam.drop||Lift.on)return;if(pl.plane){flyControls(dt);return}if(pl.para){paraControls(dt);return}
+// A continuous brake press stops the car. Re-engage below centre at rest to reverse.
+function drivePedal(c){
+  const v=c.vx*Math.cos(c.h)+c.vz*Math.sin(c.h);
+  if(touch.pedal<0&&touch.braking&&v<=.35)return 0;
+  return touch.nitro&&touch.pedal>=0?1:touch.pedal;
+}
+function controls(dt){if(cam.drop||Lift.on)return;if(pl.plane){flyControls(dt);return}if(pl.para){paraControls(dt);return}
   let mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+pad.mx+touch.mx,my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+pad.my+touch.my;const ml=hyp(mx,my);if(ml>1){mx/=ml;my/=ml}
   if(cam.drop)return;if(Lock.on){Lock.step(dt);pl.vx=pl.vz=0;return}if(pl.anim){stepAnim(dt);turretFor(pl.car,pl.aim,dt);return}if((pressed.KeyE||pressed.KeyF)&&!pl.boat&&!(!pl.car&&(boardPlane()||boardBoat()))&&!pl.swim)Life.use()||enterCar();
   if(pressed.KeyZ){switchLead();return}if(pressed.KeyG&&!pl.car){Taxi.go();return}
@@ -52,8 +55,12 @@ function controls(dt){stickBrake(dt);if(cam.drop||Lift.on)return;if(pl.plane){fl
   if(pl.car&&pl.mount){if(pressed.KeyQ)pl.carW=(pl.carW+1)%2;for(let i=0;i<2;i++)if(pressed['Digit'+(i+1)])pl.carW=i}else{for(let i=0;i<5;i++)if(pressed['Digit'+(i+1)]&&pl.ammo[WPN[i]]>0){pl.w=i;pl.rl=0}if(pressed.KeyQ){for(let k=1;k<=5;k++){const w=(pl.w+k)%5;if(pl.ammo[WPN[w]]>0){pl.w=w;pl.rl=0;break}}}}
   let ang,fireNow=mouse.down||touch.fire||pad.fire||keys.ControlLeft;if(touch.aim!==null&&touch.fire)ang=touch.aim+cam.ang;else if(pad.on&&hyp(pad.ax,pad.ay)>.3)ang=Math.atan2(pad.ay,pad.ax)+cam.ang;else if(touch.on||!mouse.used){const f=nearestFoe(50);ang=f?Math.atan2(f.z+(f.vz||0)*.1-pl.z,f.x+(f.vx||0)*.1-pl.x):(pl.car?pl.car.h:pl.h)}else{const[ax,az]=aimPoint();ang=Math.atan2(az-pl.z,ax-pl.x)}pl.aim=ang;pl.firing=fireNow;
   if(pl.car){const c=pl.car;let thr=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+pad.thr-pad.brk,st=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+pad.mx;
-    if(touch.on&&hyp(touch.mx,touch.my)>.2){const e=wrapA(Math.atan2(touch.my,touch.mx)+cam.ang-c.h);thr=Math.abs(e)>2.3&&c.v<8?-1:1;st=clamp(e*2.7,-1,1)*(thr<0?-1:1)}
-    c.thr=clamp(thr,-1,1);c.st=clamp(st,-1,1);c.hb=!!(keys.Space||pad.hb||touch.sb);c.boost=!!((keys.ShiftLeft||keys.ShiftRight||pad.nitro||touch.nitro)&&pl.nitro>0&&thr>0);if(c.boost){pl.nitro-=22*dt;const b=c.hl+.2;for(const s of[.45,-.45])FX.emit(c.x-Math.cos(c.h)*b-Math.sin(c.h)*s,.5,c.z-Math.sin(c.h)*b+Math.cos(c.h)*s,c.vx*.7-Math.cos(c.h)*8,0,c.vz*.7-Math.sin(c.h)*8,.13,1,.3,1.2,3,12,1,1);shake=Math.max(shake,.12)}else pl.nitro=Math.min(100,pl.nitro+(c.skid>.3?9:2.2)*dt);
+    if(touch.on){
+      thr+=drivePedal(c);
+      const x=clamp((Math.abs(touch.mx)-.07)/.93);
+      st+=Math.sign(touch.mx)*x*(.5+.5*x);
+    }
+    c.thr=clamp(thr,-1,1);c.st=clamp(st,-1,1);c.hb=!!(keys.Space||pad.hb||touch.hb||(touch.braking&&touch.pedal<0&&c.v<.35));c.boost=!!((keys.ShiftLeft||keys.ShiftRight||pad.nitro||touch.nitro)&&pl.nitro>0&&thr>0);if(c.boost){pl.nitro-=22*dt;const b=c.hl+.2;for(const s of[.45,-.45])FX.emit(c.x-Math.cos(c.h)*b-Math.sin(c.h)*s,.5,c.z-Math.sin(c.h)*b+Math.cos(c.h)*s,c.vx*.7-Math.cos(c.h)*8,0,c.vz*.7-Math.sin(c.h)*8,.13,1,.3,1.2,3,12,1,1);shake=Math.max(shake,.12)}else pl.nitro=Math.min(100,pl.nitro+(c.skid>.3?9:2.2)*dt);
     if(pressed.KeyX)dropMine();if(pressed.KeyG)Snd.horn(1);
     pl.x=c.x;pl.z=c.z;pl.y=c.y;pl.vx=c.vx;pl.vz=c.vz;if(c.sunk&&time-c.sunk>.9){c.role=null;c.thr=0;pl.car=null;pl.mount=false;hideDoor();pl.x=c.x-Math.sin(c.h)*(c.hw+.7);pl.z=c.z+Math.cos(c.h)*(c.hw+.7);startSwim();toast('The car is gone. Swim!')}}
   else if(pl.boat){boatControls(dt,mx,my);if(!pl.boat)return}
@@ -409,7 +416,8 @@ function menuKeys(){if((pressed.Tab||pressed.KeyB)&&state==='play')Phone.open();
 function render(dt){dirtFlush();for(const c of cars)c.sync(dt);for(const b of boats)if(hyp(b.x-cam.x,b.z-cam.z)<viewR+40||flying())b.sync(dt);for(const b of BOATS){b.o.position.y=WATER+.1*Math.sin(time+b.t);b.o.rotation.z=.03*Math.sin(time*.8+b.t);b.o.updateMatrix()}stepLook(dt);stepCamera(dt);stepLens(dt);drawPeople(dt);drawPlanes(dt);drawTalk();drawWheels();drawLife();drawTracers();Skid.flush();FX.flush();post.f.uniforms.hurt.value=Math.max(pl.flash*.5,pl.dead?.8:pl.hp<30?.25+.1*Math.sin(time*5):0)*(state==='play'?1:0);post.draw();if(state!=='menu'){drawHud();Fly.draw();if(Phone.on)Phone.tick()}}
 function swapCity(){try{localStorage.setItem('lowsun.map',DUBAI?'endless':'dubai')}catch(e){}save();location.reload()}
 let last=0,slow=0,frames=0;
-function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000;last=t;const dt=Math.min(raw,.05);pollPad();menuKeys();if(state==='pause'){if(paint-->0)render(1/30);return}
+let syncDriveTouch;
+function frame(t){requestAnimationFrame(frame);const raw=(t-last)/1000;last=t;const dt=Math.min(raw,.05);pollPad();menuKeys();if(touch.on)syncDriveTouch();if(state==='pause'){if(paint-->0)render(1/30);return}
   // step the simulation at 60 Hz whatever the display does
   slowT=Math.max(0,slowT-dt);acc+=dt*(slowT>0?.32:1);let k=0;while(acc>=1/60&&k<4){update(1/60);acc-=1/60;k++}if(k===4)acc=0;render(dt);audio(dt);
   if(raw<.5){slow=lerp(slow,raw,.03);if(++frames>240){if(slow>1/38&&autoQ>(MOBILE?.5:.6)){autoQ-=.13;resize();frames=100}else if(slow>1/30&&quality>0&&autoQ<=.61){setQuality(quality-1,true);frames=0}else frames=200}}}
@@ -427,9 +435,67 @@ async function boot(){const step=async(p,t)=>{$('#bar i').style.width=p+'%';$('#
 addEventListener('resize',()=>post&&resize());$('#c').addEventListener('mousedown',e=>{if(e.button===0)mouse.down=true;if(e.button===2)pressed.KeyX=true;if(!MOBILE)touch.on=false});addEventListener('mouseup',()=>mouse.down=false);
 $('#go').onclick=begin;$('#dlg').onclick=()=>Dlg.skip();$('#cback').onclick=()=>{$('#credits').hidden=true;state='play'};$('#again').onclick=begin;$('#resume').onclick=()=>{state='play';$('#pause').hidden=true};document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='pause';$('#pause').hidden=false;if(Snd.ctx)Snd.ctx.suspend()}else if(Snd.ctx)Snd.ctx.resume()});
 // touch: left thumb steers, right side buttons
-{const z=$('#sz'),st=$('#stick'),n=$('#nub');let id=null,ox=0,oy=0,t0=0,far=0;const mv=t=>{const dx=t.clientX-ox,dy=t.clientY-oy,l=hyp(dx,dy);far=Math.max(far,l);const k=Math.min(l,46)/(l||1);n.style.transform=`translate(${dx*k}px,${dy*k}px)`;touch.mx=dx*k/46;touch.my=dy*k/46};addEventListener('touchstart',()=>{if(!touch.on){touch.on=true;document.body.classList.add('touch')}},{passive:true});
-  // the stick appears under the thumb, wherever it lands on the left
-  z.addEventListener('touchstart',e=>{const t=e.changedTouches[0];if(id===null){id=t.identifier;t0=e.timeStamp;far=0;touch.st=true;touch.ht=0;ox=t.clientX;oy=t.clientY;st.style.left=ox-58+'px';st.style.bottom=innerHeight-oy-58+'px';st.classList.add('d');mv(t)}e.preventDefault()},{passive:false});z.addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(t.identifier===id)mv(t);e.preventDefault()},{passive:false});const end=e=>{for(const t of e.changedTouches)if(t.identifier===id){id=null;touch.st=false;if(e.type==='touchend'&&far<10&&e.timeStamp-t0<220)touch.tap=.4;touch.mx=touch.my=0;n.style.transform='';st.style.left=st.style.bottom='';st.classList.remove('d')}};z.addEventListener('touchend',end);z.addEventListener('touchcancel',end);
+{
+  const z=$('#sz'),st=$('#stick'),n=$('#nub'),rail=$('#pedal'),knob=$('#pedalKnob');
+  let id=null,ox=0,oy=0,pid=null,mid=0,span=1,car=null;
+  const steer=t=>{
+    const dx=t.clientX-ox,dy=car?0:t.clientY-oy;
+    const k=1/Math.max(46,hyp(dx,dy));
+    touch.mx=dx*k;touch.my=dy*k;
+    n.style.transform='translate('+touch.mx*46+'px,'+touch.my*46+'px)';
+  };
+  const center=()=>{
+    id=null;touch.mx=touch.my=0;n.style.transform='';
+    st.style.left=st.style.bottom='';st.classList.remove('d');
+  };
+  const release=()=>{
+    pid=null;touch.pedal=0;touch.braking=false;
+    knob.style.transform='';rail.removeAttribute('data-mode');
+  };
+  const reset=()=>{
+    center();release();touch.hb=touch.nitro=false;
+    for(const b of document.querySelectorAll('#tb .car.d'))b.classList.remove('d');
+  };
+  const active=()=>state==='play'&&!Phone.on&&!mapOpen&&!cam.drop;
+  syncDriveTouch=()=>{
+    const next=active()?pl.car:null;
+    if(car!==next||(!active()&&(id!==null||pid!==null))){reset();car=next}
+  };
+  addEventListener('blur',reset);
+  addEventListener('resize',reset);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()});
+  addEventListener('touchstart',()=>{if(!touch.on){touch.on=true;document.body.classList.add('touch')}},{passive:true});
+  // Each surface owns one finger until release, even when the thumbs cross.
+  function bindAxis(el,owner,start,move,end){
+    el.addEventListener('touchstart',e=>{
+      e.preventDefault();syncDriveTouch();
+      if(active()&&owner()===null)start(e.changedTouches[0]);
+    },{passive:false});
+    el.addEventListener('touchmove',e=>{
+      e.preventDefault();for(const t of e.changedTouches)if(t.identifier===owner())move(t);
+    },{passive:false});
+    for(const type of ['touchend','touchcancel'])el.addEventListener(type,e=>{
+      for(const t of e.changedTouches)if(t.identifier===owner())end();
+    });
+  }
+  bindAxis(z,()=>id,t=>{
+    id=t.identifier;ox=t.clientX;oy=t.clientY;
+    st.style.left=ox-58+'px';st.style.bottom=innerHeight-oy-58+'px';st.classList.add('d');steer(t);
+  },steer,center);
+  function pedal(t){
+    if(!car||car!==pl.car){release();return}
+    const y=clamp((mid-t.clientY)/span,-1,1),a=clamp((Math.abs(y)-.09)/.91);
+    if(y<-.09&&touch.pedal>=0)touch.braking=car.vx*Math.cos(car.h)+car.vz*Math.sin(car.h)>.35;
+    if(y>=-.09)touch.braking=false;
+    touch.pedal=Math.sign(y)*a*(.48+.52*a);
+    knob.style.transform='translateY('+(-y*span)+'px)';
+    rail.dataset.mode=a===0?'coast':y>0?'gas':touch.braking?'brake':'reverse';
+  }
+  bindAxis(rail,()=>pid,t=>{
+    if(!car)return;
+    const box=rail.getBoundingClientRect();
+    pid=t.identifier;mid=box.top+box.height/2;span=Math.max(1,box.height/2-17);pedal(t);
+  },pedal,release);
   let fid=null,fx=0,fy=0;for(const b of document.querySelectorAll('#tb button,#top [data-k]')){const k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();b.classList.add('d');if(k==='fire'){const t=e.changedTouches[0];fid=t.identifier;fx=t.clientX;fy=t.clientY;touch.aim=null;touch.fire=true}else if(k==='hb'||k==='nitro')touch[k]=true;else if(k==='roll')pressed.Space=true;else pressed[k]=true},{passive:false});
     if(k==='fire')b.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===fid){const dx=t.clientX-fx,dy=t.clientY-fy;if(hyp(dx,dy)>16)touch.aim=Math.atan2(dy,dx)}},{passive:false});
     const up=()=>{b.classList.remove('d');if(k==='fire'){touch.fire=false;touch.aim=null}else if(k in touch)touch[k]=false};b.addEventListener('touchend',up);b.addEventListener('touchcancel',up)}
