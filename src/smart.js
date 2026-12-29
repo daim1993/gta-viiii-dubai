@@ -13,7 +13,7 @@ K.lights_pars_begin=`#if defined( USE_CLOUD ) && !defined( NO_SMART )
 K.lights_fragment_begin=`
 #if defined( USE_CLOUD ) && !defined( NO_SMART )
 { ${mark}
-  vec3 wp=transpose(mat3(viewMatrix))*(-vViewPosition)+cameraPosition,wn=transpose(mat3(viewMatrix))*normalize(nonPerturbedNormal);
+  vec3 wp=transpose(mat3(viewMatrix))*(-vViewPosition)+cameraPosition,wn=transpose(mat3(viewMatrix))*normalize(nonPerturbedNormal);${TERR?'wp.y-=vTy;':''}
   vec4 D=texture2D(uDm,wp.xz/${DMS}.);float n1=texture2D(uNs,wp.xz*.043).r,n2=texture2D(uNs,mat2(.8,.6,-.6,.8)*wp.xz*.113+.4).r,n3=texture2D(uNs,mat2(.36,.93,-.93,.36)*wp.xz*.171).r,n=clamp((n1*.45+n2*.35+n3*.2-.22)*1.8,0.,1.);
   float gr=1.-smoothstep(.32,.7,wp.y),up=smoothstep(.55,.8,wn.y),wl=1.-smoothstep(.25,.6,abs(wn.y)),q;vec3 c=material.diffuseContribution;
   // the ground: soot and damp by the wall, a tide line of dirt, sand blown over the edge, leaf stains, rubber at the kerb

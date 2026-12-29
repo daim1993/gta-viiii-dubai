@@ -2,7 +2,7 @@
 // ---------- geometry builder ----------
 class GB{
   constructor(mr){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[];this.mr=mr?[]:null;this.m=[0,.5]}
-  v(x,y,z,nx,ny,nz,u,v,c){if(this.ws){const p=W(x,z),J=FR?[FR.a,FR.b,FR.c,FR.d]:jac(x,z),a=J[3]*nx-J[2]*nz,b=-J[1]*nx+J[0]*nz,l=hyp(a,ny,b)||1;x=p[0]-this.ws.ox;z=p[1]-this.ws.oz;nx=a/l;ny/=l;nz=b/l}this.p.push(x,y,z);this.n.push(nx,ny,nz);this.u.push(u,v);this.c.push(c[0],c[1],c[2]);if(this.mr)this.mr.push(this.m[0],this.m[1]);return this.p.length/3-1}
+  v(x,y,z,nx,ny,nz,u,v,c){if(this.ws){const p=W(x,z),J=FR?[FR.a,FR.b,FR.c,FR.d]:jac(x,z),a=J[3]*nx-J[2]*nz,b=-J[1]*nx+J[0]*nz,l=hyp(a,ny,b)||1;x=p[0]-this.ws.ox;z=p[1]-this.ws.oz;nx=a/l;ny/=l;nz=b/l;if(RIG!==null&&y>.25)y+=(RIG-hAt(p[0],p[1]))*Math.min(1,y-.25)}this.p.push(x,y,z);this.n.push(nx,ny,nz);this.u.push(u,v);this.c.push(c[0],c[1],c[2]);if(this.mr)this.mr.push(this.m[0],this.m[1]);return this.p.length/3-1}
   // corners counter-clockwise seen from outside
   quad(a,b,c,d,col,uv){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=d[0]-a[0],vy=d[1]-a[1],vz=d[2]-a[2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;let l=hyp(nx,ny,nz);if(l<1e-7){ny=1;l=1}nx/=l;ny/=l;nz/=l;
     const w=uv||[0,0,1,0,1,1,0,1];const s=[a,b,c,d].map((q,k)=>this.v(q[0],q[1],q[2],nx,ny,nz,w[k*2],w[k*2+1],col));this.i.push(s[0],s[1],s[2],s[0],s[2],s[3])}

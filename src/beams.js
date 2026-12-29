@@ -16,7 +16,7 @@ function beamChunks(){const K=THREE.ShaderChunk;if(K.lights_pars_begin.includes(
   #endif\n`+K.lights_pars_begin;
   K.lights_fragment_begin+=`
   #if defined( USE_CLOUD ) && defined( RE_Direct )
-  if(uHn>0||uSp.w>0.){vec3 wq=transpose(mat3(viewMatrix))*(-vViewPosition)+cameraPosition,wn=transpose(mat3(viewMatrix))*geometryNormal,wg=transpose(mat3(viewMatrix))*normalize(nonPerturbedNormal);IncidentLight hl;hl.visible=true;
+  if(uHn>0||uSp.w>0.){vec3 wq=transpose(mat3(viewMatrix))*(-vViewPosition)+cameraPosition,wn=transpose(mat3(viewMatrix))*geometryNormal,wg=transpose(mat3(viewMatrix))*normalize(nonPerturbedNormal);${TERR?'wq.y-=vTy;':''}IncidentLight hl;hl.visible=true;
     for(int i=0;i<${HN};i++){if(i>=uHn)break;vec4 A=uHa[i],B=uHb[i],C=uHc[i];vec3 v=wq-A.xyz;float d2=dot(v.xz,v.xz);if(d2>2300.)continue;
       float fx=dot(v.xz,B.xy),sx=v.z*B.x-v.x*B.y;
       if(fx>-.2){
@@ -70,7 +70,7 @@ const _bd=new THREE.Vector3(),_be=new THREE.Vector3();
 // the beam itself, seen in the dust of the air: brightest at the lamp, softer at its rim
 function beamMesh(){const N=40,p=[0,0,0],ix=[];for(let i=0;i<=N;i++){const a=i/N*TAU;p.push(Math.cos(a),-1,Math.sin(a));if(i<N)ix.push(0,i+1,i+2)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);
   const ns=[0,1,0];for(let i=0;i<=N;i++){const a=i/N*TAU;ns.push(Math.cos(a),0,Math.sin(a))}g.setAttribute('normal',new THREE.Float32BufferAttribute(ns,3));
-  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{k:{value:0}},vertexShader:'varying float t;varying vec3 w,o,c;void main(){t=-position.y;vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;o=modelMatrix[3].xyz;c=(modelMatrix*vec4(0.,position.y,0.,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
+  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{k:{value:0},uTH:{value:HF.t}},vertexShader:HGL+'varying float t;varying vec3 w,o,c;void main(){t=-position.y;vec4 q=modelMatrix*vec4(position,1.);float gy=landAt(q.xz).x;q.y+=gy;w=q.xyz;o=modelMatrix[3].xyz;o.y+=gy;c=(modelMatrix*vec4(0.,position.y,0.,1.)).xyz;c.y+=gy;gl_Position=projectionMatrix*viewMatrix*q;}',
     // the depth of lit air on the line of sight, from where that line leaves the middle of the cone
     fragmentShader:'uniform float k;varying float t;varying vec3 w,o,c;void main(){vec3 e=normalize(w-cameraPosition),n=normalize(w-c+1e-5);float r=abs(dot(e,n));float a=k*pow(r,1.6)*pow(1.-t*.82,1.5)*smoothstep(0.,.03,t);gl_FragColor=vec4(vec3(.72,.84,1.)*a,1.);}'}));m.frustumCulled=false;m.renderOrder=9;m.visible=false;return m}
 function initBeams(){heli.beam=beamMesh();scene.add(heli.beam);const g=new THREE.SphereGeometry(.075,8,6);heli.nav=[[.2,.7,-1.15,5,.12,.1],[.2,.7,1.15,.1,4.2,.7],[-5.1,1.6,0,12,12,13]].map(([x,y,z,r,b,c])=>{const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:new THREE.Color(r,b,c)}));m.position.set(x,y,z);m.visible=false;heli.o.add(m);return m});if(heli.spot){scene.remove(heli.spot)}}

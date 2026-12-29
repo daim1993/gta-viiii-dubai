@@ -83,7 +83,7 @@ function rayWalls(ox,oz,dx,dz,max,height=0){let best=max;const step=HC*.7,s=++_s
 // ---------- cells: built a slice at a time, dropped when far away ----------
 const CELLS=new Map();
 const gb=(x,z,m)=>{let g=CUR.g[m];if(!g){g=CUR.g[m]=new GB();g.ws=CUR}return g};
-function inst(name,x,y,z,rot=0,s=1,col=null,sy=0){const p=W(x,z);(CUR.inst[name]||(CUR.inst[name]=[])).push([p[0]-CUR.ox,y,p[1]-CUR.oz,TH(x,z,rot),s,col,sy||s]);return[CUR,name,CUR.inst[name].length-1]}
+function inst(name,x,y,z,rot=0,s=1,col=null,sy=0){const p=W(x,z);y=rigUp(p[0],y,p[1]);(CUR.inst[name]||(CUR.inst[name]=[])).push([p[0]-CUR.ox,y,p[1]-CUR.oz,TH(x,z,rot),s,col,sy||s]);return[CUR,name,CUR.inst[name].length-1]}
 const live=k=>({push(p){const w=W(p.x??p[0],p.z??p[k==='fount'?2:1]);if(k==='slots')CUR.slots.push({...p,x:w[0],z:w[1],h:TH(p.x,p.z,p.h)});else if(k==='fount')FOUNTS.push({c:CUR,p:[w[0],p[1],w[1]]});else CUR[k].push(w)}});
 const SLOTS=live('slots'),LAMPS=live('lamps'),FOUNT=live('fount'),FOUNTS=[],RAMPS=[];
 const mapRects={push(q){CUR.bld.push(outline(rectPts(q[0],q[1],q[2],q[3])))}};

@@ -9,7 +9,7 @@ Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. The c
 ## Play
 
 - **Browser:** open `index.html` in Chrome or Edge with hardware acceleration on. There is no build step.
-- **Android 7 or newer:** install `GTAD-VII.apk`.
+- **Android 7 or newer:** install `GTAD-VII.apk`. The apk is still the previous version, without the hills, out-of-town areas and new rain.
 
 Controls and credits are in [README.txt](README.txt).
 

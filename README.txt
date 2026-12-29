@@ -57,7 +57,20 @@ THEFT JOBS (purple and gold on the map, or Phone > Jobs)
 STUNTS         drift, pass close, jump and smash things. Chain them for more money.
                A hard crash loses the chain.
 
+PLACES OUT OF TOWN (all well away from downtown, east of the city)
+  Rust Yards     container scrapyard: neon, wrecks, oil, welders. Best at dusk
+  Al Badiya Camp striped tents, rugs, fires, camels and an oasis
+  Forest         tall trees, a lake with a jetty, deer
+  Hollow Caves   turquoise pools, stone bridges, mossy ruins, bats. You carry a lamp inside
+  The pass       a road that climbs into the mountains behind the city
+SIDE MISSIONS  one in each place, marked on the map, or Phone > Jobs. Guards see in a cone in front of them:
+               stay behind them and in the dark. Failing makes the next try a little easier, winning a little harder.
+POLICE BRAINS  each car has a job: chase, box you in, cut you off, or wait ahead. Lose them and they search the
+               roads out. They look for the car and the clothes they last saw, so change both.
+PEOPLE         put their hands up at gunpoint, remember you, help the injured, and shelter from the rain.
+
 THE MAP
+The ground rises from the flat sea front through the city to mountains at the back.
 About 15.6 by 12.9 km, laid out from a real desert city: sea front, canal, creek, highways, metro and
 airport. Districts and roads have made-up names. Away from the centre it is traced by hand, so streets
 and most buildings are approximate. The city loads around you as you move.
@@ -73,6 +86,15 @@ Where to change things
   src/people.js   how people move, their size (PSC)
   src/smart.js    dirt, dust and sand on every surface, and textures that never repeat
   src/life.js     toll gates, seats, stalls, buses, indicators, birds, umbrellas
+  src/terrain.js  height of the land, hills and mountains
+  src/wild.js     where the out-of-town areas and their roads are (WZ)
+  src/outback.js  builds the scrapyard, camp, forest, caves and mountains
+  src/wildlife.js animals, fires, sparks, and the light of each area
+  src/shapes.js   650 procedural building and villa designs
+  src/matter.js   procedural materials: rock, mud, rust, containers, rugs, adobe, facades, neon
+  src/rain.js     rain, ripples, spray, lightning
+  src/brain.js    police roles and search, how people react, difficulty
+  src/quests.js   side missions (SIDES)
   src/map.js      the city map (made by tools/mkmap.py)
   src/dubai.js    builds the city: roads, bridges, towers, traffic lanes
   src/story.js    chapters, dialogue, characters
@@ -97,6 +119,7 @@ Where to change things
   vendor/three.min.js   three.js 0.188 (MIT licence)
 
 ANDROID
+(The apk is the previous version, without the hills, new areas and rain. Rebuild it with android/build.sh.)
 Copy GTAD-VII.apk to the phone, open it, and allow installs from that app when asked.
 Needs Android 7 or newer. Plays offline, in landscape.
   Left side    drag horizontally to steer a car, or drag in any direction on foot

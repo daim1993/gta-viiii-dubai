@@ -1,0 +1,53 @@
+'use strict';
+// ---------- procedural materials: every one is worked out from noise when the game starts, no pictures needed ----------
+// Each has a colour, bumps and a gloss that come from the same height field. Colours are close to white where a model should
+// be able to choose its own tint, and true where the material has a colour of its own.
+const MATS=[];
+const PM=(()=>{const n0=MOBILE?256:512;let N;const memo={};
+  const nz=(k,c,o=4)=>memo[k+'_'+c+'_'+o]||(memo[k+'_'+c+'_'+o]=fbm(n0,c,o,RNG(k*7919+c)));
+  // cells: distance to the nearest edge between random stones, and which stone
+  const cell=(seed,c,sy=1)=>{const key='c'+seed+'_'+c+'_'+sy;if(memo[key])return memo[key];const r=RNG(seed),cy=Math.round(c*sy),P=Array.from({length:c*cy},()=>[r(),r(),r()]),E=new Float32Array(n0*n0),I=new Float32Array(n0*n0);for(let y=0;y<n0;y++)for(let x=0;x<n0;x++){const u=x/n0*c,v=y/n0*cy,i=u|0,j=v|0;let a=9,b=9,id=0;for(let q=-1;q<2;q++)for(let p=-1;p<2;p++){const A=(i+p+c)%c,B=(j+q+cy)%cy,s=P[B*c+A],dx=i+p+.15+s[0]*.7-u,dy=(j+q+.15+s[1]*.7-v)/1,d=Math.hypot(dx,dy);if(d<a){b=a;a=d;id=s[2]}else if(d<b)b=d}E[y*n0+x]=b-a;I[y*n0+x]=id}return memo[key]=[E,I]};
+  // fn(x,y in 0..1, index) gives [r,g,b,height,gloss]
+  const make=(fn,k=2)=>{N=n0;const c=canv(N),x=c.getContext('2d'),im=x.createImageData(N,N),d=im.data,h=new Float32Array(N*N),rc=canv(N),rx=rc.getContext('2d'),ri=rx.createImageData(N,N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const o=j*N+i,q=fn(i/N,j/N,o),p=o*4;d[p]=clamp(q[0])*255;d[p+1]=clamp(q[1])*255;d[p+2]=clamp(q[2])*255;d[p+3]=255;h[o]=q[3];const g=clamp(q[4]??.8)*255;ri.data[p]=0;ri.data[p+1]=g;ri.data[p+2]=clamp(q[5]??0)*255;ri.data[p+3]=255}x.putImageData(im,0,0);rx.putImageData(ri,0,0);return{map:tex(c),norm:fromHeight(N,h,k*N/256),rough:tex(rc,false)}};
+  return{nz,cell,make,n:n0}})();
+// one material out of a recipe; sq: press tall things down with the towers
+function matter(name,recipe,k,o={},sq=true){const t=PM.make(recipe,k),m=M[name]=new THREE.MeshStandardMaterial({vertexColors:true,map:t.map,normalMap:t.norm,roughnessMap:t.rough,metalnessMap:t.rough,roughness:1,metalness:1,...o});cityMat(m,name);if(sq){squash(m);m.dm=M.tw0.dm}MATS.push(name);return m}
+function cityMat(m,k){m.defines={...m.defines,USE_CLOUD:''};const b=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{surfU(s);s.uniforms.uCl=U.cl;b&&b.call(m,s,r)};m.customProgramCacheKey=()=>'mt_'+k;return m}
+const mixc=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],hx3=h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255];
+function makeMatter(){const{nz,cell}=PM,ss=smooth,fr=v=>v-Math.floor(v);
+  const a4=nz(1,4,6),a8=nz(2,8,5),a16=nz(3,16,4),a32=nz(4,32,3),a3=nz(5,3,5);
+  // ---- the wild
+  {const[e,id]=cell(11,6),[e2]=cell(12,15),n=PM.n,wp=(a,x,y,o,k)=>{const i=((x*n+(a4[o]-.5)*k*n)%n+n)%n|0,j=((y*n+(a8[(o*7+91)%(n*n)|0]*0+a3[o]-.5)*k*n)%n+n)%n|0;return a[j*n+i]};matter('rock',(x,y,o)=>{ // folded strata, broken by a few wandering cracks
+    const st=.5+.5*Math.sin((y*7+a3[o]*5)*TAU),k1=ss(.42,.6,a8[o]),cr=1-(1-ss(0,.05,wp(e,x,y,o,.5)))*k1,c2=1-(1-ss(0,.05,wp(e2,x,y,o,.35)))*ss(.5,.62,a4[o])*.7,h=a3[o]*.22+a8[o]*.62+a16[o]*.34+a32[o]*.14+st*.07+cr*.16+c2*.05,v=.40+(h-.78)*.85;const t=mixc([v*1.02,v*.87,v*.71],[v*.76,v*.74,v*.73],ss(.4,.62,a8[o]));return[t[0]*(.6+.4*cr),t[1]*(.6+.4*cr),t[2]*(.62+.38*cr),h,.92]},4.2,{},false)}
+  matter('mudm',(x,y,o)=>{const p=ss(.52,.62,a4[o]*.6+a8[o]*.4),g=a32[o]*.3+a16[o]*.4;const c=mixc(hx3(0x6b5644),hx3(0x3a3032),ss(.4,.7,a8[o])),oil=mixc(c,hx3(0x15131a),p*.85),v=.75+g*.7;return[oil[0]*v,oil[1]*v,oil[2]*v,g+a8[o]*.5-p*.25,lerp(.95,.16,p)]},2.2,{},false);
+  {const[e,id]=cell(21,26),[e2,i2]=cell(22,17);const L=[0x5c5030,0x6a5c34,0x4a4a2a,0x74603a,0x434626,0x5a4230].map(hx3);matter('litter',(x,y,o)=>{const k=e[o]>e2[o]*.8?0:1,q=k?i2[o]:id[o],d=ss(0,.22,k?e2[o]:e[o]),c=L[q*6|0]||L[0],moss=ss(.5,.68,a4[o]),v=(.45+d*.6)*(.75+a16[o]*.5),m=mixc(c,hx3(0x5d7030),moss*.75);return[m[0]*v,m[1]*v,m[2]*v,d*.5+a8[o]*.4,.95]},1.9,{},false)}
+  {const[e,id]=cell(31,6,1.6);matter('ruin',(x,y,o)=>{const row=y*6|0,bx=fr(x*4+(row%2)*.5),by=fr(y*6),j=Math.min(ss(0,.06,bx),ss(1,.94,bx),ss(0,.09,by),ss(1,.91,by)),k=hash(row,(x*4+(row%2)*.5)|0,3),moss=ss(.48,.64,a4[o]*.7+a16[o]*.3),v=(.62+k*.22+a16[o]*.3)*(.4+.6*j),c=mixc([v*.93,v*.92,v*.86],[v*.42,v*.56,v*.26],moss*.8),q=ss(0,.05,e[o]);return[c[0]*(.7+.3*q),c[1]*(.7+.3*q),c[2]*(.7+.3*q),j*.6+a16[o]*.35+k*.1,.9]},2.8,{},false)}
+  // ---- scrap: ribbed steel with the paint coming off, plain rust, tyre rubber
+  matter('cont',(x,y,o)=>{const rb=.5+.5*Math.sin(x*TAU*16),r=ss(.55,.69,a4[o]*.55+a16[o]*.45+(y<.12?(.12-y)*1.3:0)+(y>.93?.09:0)),st=ss(.5,.8,nz(6,24,2)[((y*.06*PM.n|0)*PM.n)+(o%PM.n)])*.25,ru=mixc(hx3(0x6e3c20),hx3(0x9a5a2c),a32[o]),v=.72+rb*.26-st+a32[o]*.1;return[lerp(v,ru[0],r),lerp(v,ru[1],r),lerp(v,ru[2],r),rb*.8-r*.12+a32[o]*.08,lerp(.5,.96,r),lerp(.35,0,r)]},2.1);
+  matter('rust',(x,y,o)=>{const c=mixc(mixc(hx3(0x4e2a1a),hx3(0xa05a2a),a8[o]),hx3(0x33282a),ss(.55,.75,a16[o]));const v=.7+a32[o]*.6;return[c[0]*v,c[1]*v,c[2]*v,a16[o]*.6+a32[o]*.4,.93,.15]},2.4);
+  matter('sheet',(x,y,o)=>{const rb=Math.abs(Math.sin(x*TAU*10)),r=ss(.5,.66,a8[o]*.6+a4[o]*.4),ru=mixc(hx3(0x5e3720),hx3(0x8c5a34),a32[o]),v=.62+rb*.34;return[lerp(v,ru[0]*1.1,r),lerp(v,ru[1]*1.1,r),lerp(v,ru[2]*1.1,r),rb,lerp(.42,.95,r),lerp(.55,0,r)]},2,{side:THREE.DoubleSide});
+  // ---- the camp: goat-hair cloth, a knotted rug, mud brick
+  matter('hair',(x,y,o)=>{const w=.5+.5*Math.sin(x*TAU*60),q=.5+.5*Math.sin(y*TAU*60),v=.8+.12*w*q+a16[o]*.18-a4[o]*.1;return[v,v,v,(w+q)*.3+a16[o]*.5,.97]},1.3,{side:THREE.DoubleSide,metalness:0});
+  {const P=[0x8c1f1c,0x1c1a20,0xe8dcc0,0xb8772a,0x24405a].map(hx3);matter('rug',(x,y,o)=>{const ex=Math.min(x,1-x),ey=Math.min(y,1-y),e=Math.min(ex,ey*1);let c;if(ey<.012)c=P[2];else if(e<.045)c=P[1];else if(e<.075)c=P[2];else if(e<.15){const k=fr((ex<ey?y:x)*14);c=Math.abs(k-.5)<(e-.075)*4?P[3]:P[1]}else if(e<.175)c=P[2];else{const u=fr(x*3)-.5,v=fr(y*4)-.5,d=Math.abs(u)+Math.abs(v);c=d<.09?P[2]:d<.18?P[4]:d<.27?P[3]:d<.33?P[2]:d<.42?P[1]:P[0]}const s=.72+a32[o]*.35+.14*Math.sin(y*TAU*90);return[c[0]*s,c[1]*s,c[2]*s,a32[o]*.5,.98]},.9,{metalness:0},false)}
+  matter('adobe',(x,y,o)=>{const s=ss(.6,.75,a32[o]),cr=ss(.02,0,Math.abs(a8[o]-.5))*.4*ss(.5,.6,a4[o]),v=.86+a4[o]*.2+a32[o]*.1-cr;return[v,v*.965,v*.91,a8[o]*.6+a32[o]*.4-cr,.96]},2,{metalness:0});
+  // ---- skins for new buildings: 8 storeys or so to a picture, windows are glossy and light up at night
+  const skin=(name,fn,k=2)=>{const n=PM.n,g=canv(n),x=g.getContext('2d'),im=x.createImageData(n,n);const m=matter(name,(u,v,o)=>{const q=fn(u,v,o),e=q[6]||0,p=o*4;im.data[p]=255*e;im.data[p+1]=200*e;im.data[p+2]=128*e;im.data[p+3]=255;return q},k);x.putImageData(im,0,0);m.emissive=new THREE.Color(0xffffff);m.emissiveMap=tex(g);m.emissiveIntensity=0;m.envMapIntensity=1.3;M.glow.push(m)};
+  const lit=(i,j,s)=>hash(i,j,s)<.34?.35+.65*hash(i,j,s+1):0,glass=(k,y)=>{const v=.12+k*.16+(1-y)*.1;return[v*.8,v,v*1.25]};
+  skin('sk0',(x,y,o)=>{ // carved screens over deep windows
+    const i=x*8|0,j=y*8|0,u=fr(x*8),v=fr(y*8),a=u-.5,b=v-.5,arch=Math.abs(a)<.34&&v>.1&&(v<.58||a*a+(v-.58)**2<.115),s=Math.max(Math.abs(fr(u*6)-.5),Math.abs(fr(v*7)-.5)),d=Math.abs(fr(u*6)-.5)+Math.abs(fr(v*7)-.5),lat=s>.38||d<.2;const w=.9+a16[o]*.14;if(arch&&!lat){const g=glass(hash(i,j,2),v);return[g[0],g[1],g[2],.1,.2,.3,lit(i,j,40)]}if(arch)return[w*.62,w*.46,w*.33,.45,.8,0];return[w,w*.95,w*.88,.9+(v<.05?.2:0),.88,0]},2.4);
+  skin('sk1',(x,y,o)=>{ // board-marked concrete with sunken square windows
+    const i=x*6|0,j=y*7|0,u=fr(x*6),v=fr(y*7),in_=u>.2&&u<.8&&v>.22&&v<.78,ed=u>.14&&u<.86&&v>.16&&v<.84,bd=.5+.5*Math.sin(y*TAU*56),w=.72+a8[o]*.2+bd*.05-ss(.5,.8,a16[o])*.1;if(in_){const g=glass(hash(i,j,7),v),f=Math.abs(u-.5)<.02;return f?[.3,.3,.3,.4,.5,.4]:[g[0],g[1],g[2],.05,.14,.4,lit(i,j,44)]}return[w*(ed?.7:1),w*(ed?.69:.985),w*(ed?.68:.955),ed?.5:.85+bd*.08,.9,0]},2.6);
+  skin('sk2',(x,y,o)=>{ // long sun blades over glass
+    const j=y*8|0,v=fr(y*8),bl=fr(v*3),i=x*7|0,on=v<.16||bl<.38,w=.94-v*.05+a16[o]*.06;if(on)return[w,w*.985,w*.96,v<.16?1:.8,.5,.1];const g=glass(hash(i,j,9)*.8,v);return[g[0],g[1],g[2],.1,.12,.5,lit(i,j,50)]},2.2);
+  skin('sk3',(x,y,o)=>{ // weathering-steel panels
+    const i=x*5|0,j=y*8|0,u=fr(x*5),v=fr(y*8),jn=Math.min(ss(0,.03,u),ss(1,.97,u),ss(0,.05,v),ss(1,.95,v)),win=hash(i,j,60)<.55&&u>.12&&u<.88&&v>.2&&v<.86,q=.62+hash(i,j,61)*.3+a16[o]*.35;if(win){const g=glass(.5,v);return[g[0],g[1],g[2],.1,.15,.4,lit(i,j,62)]}return[q*.66*jn,q*.37*jn,q*.23*jn,jn*.8,.85,.1]},2.2);
+  skin('sk4',(x,y,o)=>{ // glazed tile, two shades in a small pattern
+    const i=x*7|0,j=y*8|0,u=fr(x*7),v=fr(y*8),win=u>.22&&u<.78&&v>.2&&v<.8,p=(x*56|0)+(y*64|0),tu=fr(x*56),tv=fr(y*64),jn=Math.min(ss(0,.12,tu),ss(0,.12,tv)),t=p%2?.96:.78+.1*hash(x*56|0,y*64|0,3);if(win){const g=glass(hash(i,j,70),v),f=u<.26||u>.74||v<.25||v>.75;return f?[.95,.94,.9,.7,.5,0]:[g[0],g[1],g[2],.1,.12,.35,lit(i,j,71)]}return[t*jn,t*jn,t*jn,jn*.7,.32,0]},1.6);
+  skin('sk5',(x,y,o)=>{ // balconies dripping with plants
+    const j=y*7|0,v=fr(y*7),i=x*6|0,u=fr(x*6),sl=v<.12,pl=v<.4&&a16[o]*.6+a32[o]*.5+(.4-v)*.7>.62;if(pl){const q=.35+a32[o]*.7;return[q*.45,q*.66,q*.25,.9,.9,0]}if(sl)return[.95,.93,.88,1,.8,0];if(v<.3)return[.55,.66,.7,.6,.2,.2];if(u<.07)return[.86,.82,.76,.8,.8,0];const g=glass(hash(i,j,80),v);return[g[0],g[1],g[2],.05,.14,.4,lit(i,j,81)]},2.4);
+  skin('sk6',(x,y,o)=>{ // hexagon shell
+    const s=7,a=x*s*2,b=y*8*1.0,row=Math.floor(b),q=a+(row%2),c=Math.floor(q/2),u=fr(q/2)-.5,v=fr(b)-.5,d=Math.max(Math.abs(u)*1.1,Math.abs(u)*.55+Math.abs(v)*.9),f=d>.40;const w=.92+a16[o]*.08;if(f)return[w,w,w*.98,.95,.42,.25];const g=glass(hash(c,row,90),v+.5);return[g[0],g[1],g[2],.1+d*.6,.12,.5,lit(c,row,91)]},2.6);
+  skin('sk7',(x,y,o)=>{ // old plaster house: shutters, stains, a pipe or two
+    const i=x*4|0,j=y*5|0,u=fr(x*4),v=fr(y*5),h=hash(i,j,100),win=u>.32&&u<.68&&v>.26&&v<.74,sh=(u>.2&&u<=.32||u>=.68&&u<.8)&&v>.26&&v<.74,st=v>.0&&u>.3&&u<.7&&v<.26?ss(.4,.7,a32[o])*.2:0,pt=ss(.6,.68,a4[o]*.5+a8[o]*.5),w=.93+a8[o]*.14-st;if(win){if(h<.25)return[.35,.27,.2,.4,.8,0];const g=glass(h,v);return Math.abs(u-.5)<.02?[.7,.62,.5,.5,.6,0]:[g[0],g[1],g[2],.2,.25,.2,lit(i,j,101)]}if(sh)return[.42,.52,.5,.8+.15*Math.sin(v*TAU*22),.7,0];return[lerp(w,.72,pt*.8),lerp(w*.97,.62,pt*.8),lerp(w*.92,.52,pt*.8),.75-pt*.12+a32[o]*.1,.92,0]},2);
+  // light: neon glass, and the glow it throws
+  M.neon=new THREE.MeshBasicMaterial({vertexColors:true});M.neon.toneMapped=false;MATS.push('neon');NOCAST.add('neon');for(const k of['rock','mudm','litter','rug','terra','tar'])NOCAST.add(k);NOCAST.delete('rock')}
