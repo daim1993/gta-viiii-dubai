@@ -131,6 +131,21 @@ If it is slow or you want sharper graphics: Pause, then Graphics.
 android/ holds the app source and build script. Keep android/lowsun.keystore:
 updates only install over the old app when signed with the same key.
 
+APEX RUN
+  In Dubai, drive a car with no active job or wanted stars. Open Phone > Jobs >
+  Apex Run or use the pause menu. Pick one setup. The clock starts on selection.
+  Pass through the outer 13 m radius for $40 or match the cue inside the coloured
+  core for $120. Hold boost, slow below 55 km/h or coast without pressing either
+  pedal. A pit gate adds six seconds and 30 nitro. Later cores are smaller.
+  Three consecutive cores give 10 seconds of unlimited nitro and stash protection.
+  Bank (K) secures your stash and resets the chain. Time it on the white tick
+  for 50% extra. A hard crash loses the unbanked balance. The finish saves it.
+  At gates 3, 6 and 8, a blue dot marks the next gate. From 20 to 115 m out,
+  Bypass (U) spends 40 nitro to skip the current gate and resets the chain.
+  Retry races your fastest finished run. A negative split means you are ahead.
+  Phone > Jobs > Last start line sets a waypoint. Start within 18 m to replay.
+  Only the most recent course is kept on this device. Free driving is unchanged.
+
 CREDITS
 Brick, plaster, concrete, stone, terrazzo, tile and wood surfaces: Poly Haven (CC0).
 Recorded sounds: Kenney and OpenGameArt authors (CC0), from the game-sound-effects collection. Engines are generated.
